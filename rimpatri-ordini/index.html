@@ -1,0 +1,707 @@
+<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rimpatri ogni 100 ordini di espulsione – Radar QN</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<style>/* Radar – Quotidiano Nazionale · stile condiviso per le dataviz */
+:root {
+  --ink: #1a1a1a;
+  --ink-2: #6b6b6b;
+  --rule: #e3e3e3;
+  --blue: #1f4fd1;
+  --blue-light: #9fb3ec;
+  --red: #d1452f;
+  --grey: #8a8a8a;
+  --grey-dark: #4d4d4d;
+  --grey-light: #c9c9c9;
+  /* sfumature Flourish: 1 = più in evidenza, 5 = più tenue */
+  --blue-1: #132856; --blue-2: #1354d9; --blue-3: #3f8bed; --blue-4: #76b7f7; --blue-5: #b3dcfd;
+  --red-1: #440909;  --red-2: #a21014;  --red-3: #e63633;  --red-4: #ff7f7b;  --red-5: #ffc0c0;
+  --grey-1: #333536; --grey-2: #616467; --grey-3: #8a8e91; --grey-4: #b1b4b8; --grey-5: #d7d8da;
+  --title: #0c0c0c;
+  --logo: #0e0f11;
+  --serif: "Newsreader", Georgia, serif;
+  --sans: "Libre Franklin", "Helvetica Neue", Arial, sans-serif;
+  --font-title: var(--serif);
+  --bg: #f7f8f9;          /* grigio di sfondo del sito QN (sovrascritto dalla pagina ospite) */
+  --tip-bg: #ffffff;
+  --on-dark: #ffffff;     /* testo sopra barre scure */
+  --on-light: #1a1a1a;    /* testo sopra barre chiare */
+  color-scheme: light;
+}
+/* Tema scuro: attivato da data-theme="dark" (vedi radar.js) */
+:root[data-theme="dark"] {
+  --ink: #f2f2f2;
+  --ink-2: #a8abae;
+  --rule: #2c2e30;
+  --blue: #4a82f2;
+  --blue-light: #8aa6ef;
+  --red: #f04850;
+  --grey: #7c8084;
+  --grey-dark: #c4c7ca;
+  --grey-light: #4a4d50;
+  /* scale rovesciate: il passo 1 resta il più visibile sul fondo scuro */
+  --blue-1: #b3dcfd; --blue-2: #76b7f7; --blue-3: #3f8bed; --blue-4: #1354d9; --blue-5: #133a8a;
+  --red-1: #ffc0c0;  --red-2: #ff7f7b;  --red-3: #e63633;  --red-4: #a21014;  --red-5: #5c1212;
+  --grey-1: #d7d8da; --grey-2: #b1b4b8; --grey-3: #8a8e91; --grey-4: #616467; --grey-5: #3f4245;
+  --title: #f5f5f5;
+  --logo: #ffffff;
+  --bg: #121212;
+  --tip-bg: #1e1f21;
+  --on-dark: #ffffff;
+  --on-light: #121212;
+  color-scheme: dark;
+}
+
+/* Sfondi QN riconosciuti (data-bg, impostato da radar.js): piccoli ritocchi perché
+   tooltip e griglie restino distinti dal fondo */
+:root[data-bg="bianco"] { --tip-bg: #ffffff; --rule: #e6e7e8; }
+:root[data-bg="grigio"] { --tip-bg: #ffffff; }
+:root[data-bg="nero"]   { --tip-bg: #1e1f21; }
+:root[data-bg="notte"]  { --tip-bg: #101b20; --rule: #1d2a30; --grey-5: #2c3a40; }
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+  overflow-x: hidden;
+}
+
+.radar {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+/* ---------- Testata ---------- */
+/* Testata: titolo a sinistra, logo QN a destra sulla stessa riga della prima riga del titolo.
+   Dimensioni in vw (larghezza dell'iframe) con minimo e massimo; mai vh dentro un iframe,
+   perché l'altezza dell'iframe dipende dal contenuto e si innescherebbe un ciclo. */
+.radar > header {
+  --title-size: clamp(26px, 6vw, 32.8px);
+  --logo-h: clamp(16px, 3.2vw, 24px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: clamp(12px, 3vw, 24px);
+}
+.radar > header > * { grid-column: 1 / -1; }
+.radar > header > .r-title { grid-column: 1; grid-row: 1; }
+.radar > header > .r-logo { grid-column: 2; grid-row: 1; justify-self: end; }
+.r-logo {
+  height: var(--logo-h);
+  width: auto;
+  aspect-ratio: 795 / 407;
+  color: var(--logo);
+  /* centrato sulla prima riga del titolo (interlinea 1,05) */
+  margin-top: calc((var(--title-size) * 1.05 - var(--logo-h)) / 2);
+  flex: none;
+}
+.r-title {
+  font-family: var(--font-title);
+  font-size: var(--title-size, clamp(26px, 6vw, 32.8px));
+  line-height: 1.05;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  color: var(--title);
+  margin: 0 0 10px;
+  text-wrap: balance;
+}
+.r-title > span { display: block; }
+.r-sub {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink-2);
+  margin: 0;
+}
+
+/* ---------- Big number ---------- */
+.r-big {
+  display: flex;
+  flex-wrap: wrap;
+  /* l'ultima riga della didascalia poggia sulla linea di base del numero */
+  align-items: flex-end;
+  align-items: last baseline;
+  gap: 4px 12px;
+  margin: 24px 0 4px;
+}
+.r-big__num {
+  font-size: 44px;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.r-big__unit { font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
+.r-big__label {
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--ink-2);
+  max-width: 360px;
+}
+
+/* ---------- Area grafico ---------- */
+.r-chart { position: relative; margin: 28px 0 0; }
+.r-chart + .r-chart { margin-top: 36px; }
+.r-chart svg { display: block; overflow: visible; }
+.r-chart__head {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0 0 2px;
+}
+.r-chart__sub {
+  font-size: 13px;
+  color: var(--ink-2);
+  margin: 0 0 10px;
+}
+
+.r-panels { display: flex; gap: 32px; margin-top: 28px; }
+.r-panels > .r-chart { flex: 1 1 0; min-width: 0; margin: 0; }
+@media (max-width: 559px) {
+  .r-panels { flex-direction: column; gap: 32px; }
+}
+
+/* testo SVG */
+.r-chart text { font-family: inherit; font-variant-numeric: tabular-nums; }
+.axis text, .tick-label { font-size: 12px; fill: var(--ink-2); }
+.axis .domain { display: none; }
+.axis .tick line { stroke: var(--rule); }
+.axis--x .tick line { stroke: var(--grey-light); }
+.grid line { stroke: var(--rule); stroke-width: 1; shape-rendering: crispEdges; }
+.baseline { stroke: var(--ink); stroke-width: 1; shape-rendering: crispEdges; }
+
+.val-label { font-size: 12px; font-weight: 600; fill: var(--ink); }
+.val-label--muted { font-weight: 500; fill: var(--ink-2); }
+.series-label { font-size: 13px; font-weight: 600; fill: var(--ink); }
+.series-label--sub { font-size: 12px; font-weight: 400; fill: var(--ink-2); }
+
+/* ---------- Annotazioni ---------- */
+.anno text { font-size: 13px; line-height: 1.35; fill: var(--ink); paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
+.anno text .em { font-weight: 600; }
+.anno line, .anno path {
+  paint-order: normal; stroke: var(--ink); stroke-width: 0.75; fill: none; }
+.anno .dash { stroke: var(--ink-2); stroke-dasharray: 3 3; }
+.anno circle { fill: var(--ink); }
+
+/* ---------- Interazione ---------- */
+.mark { transition: opacity 180ms ease; }
+.is-dimmed { opacity: 0.28; }
+.hit { fill: transparent; cursor: pointer; }
+.crosshair { stroke: var(--ink); stroke-width: 1; shape-rendering: crispEdges; pointer-events: none; }
+
+.r-tip {
+  position: absolute;
+  top: 0; left: 0;
+  z-index: 5;
+  pointer-events: none;
+  background: var(--tip-bg);
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  padding: 8px 10px 9px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--ink);
+  min-width: 120px;
+  max-width: 230px;
+  opacity: 0;
+  transition: opacity 120ms ease;
+  font-variant-numeric: tabular-nums;
+}
+.r-tip.is-on { opacity: 1; }
+.r-tip__t { font-weight: 700; margin: 0 0 2px; }
+.r-tip__v { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.2; }
+.r-tip__v small { font-size: 13px; font-weight: 500; color: var(--ink-2); letter-spacing: 0; }
+.r-tip__rows { margin-top: 6px; border-top: 1px solid var(--rule); padding-top: 5px; }
+.r-tip__row { display: flex; justify-content: space-between; gap: 12px; color: var(--ink-2); }
+.r-tip__row b { color: var(--ink); font-weight: 600; }
+.r-tip__note { margin-top: 6px; color: var(--ink-2); font-size: 12px; }
+
+/* ---------- Chiavi e note ---------- */
+.r-key {
+  display: flex; flex-wrap: wrap; gap: 6px 16px;
+  font-size: 12px; color: var(--ink-2);
+  margin: 10px 0 0;
+}
+.r-key span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; flex: none; }
+.sw--ring { border-radius: 50%; border: 2px solid var(--blue); background: var(--bg); }
+.sw--hatch {
+  background: repeating-linear-gradient(135deg, var(--blue-light) 0 2px, var(--bg) 2px 4px);
+  border: 1px solid var(--blue-light);
+}
+.r-note { font-size: 12px; line-height: 1.45; color: var(--ink-2); margin: 12px 0 0; }
+
+/* ---------- Piede ---------- */
+.r-foot {
+  margin-top: 28px;
+  padding-top: 10px;
+  border-top: 1px solid var(--rule);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink-2);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 16px;
+}
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mark, .r-tip { transition: none; }
+}
+
+main.radar{padding-bottom:28px}.btns{display:flex;gap:6px;margin:16px 0 4px;flex-wrap:wrap}.btns button{font:600 13px var(--sans);padding:6px 12px;border:1px solid var(--rule);background:transparent;color:var(--ink);border-radius:2px;cursor:pointer}.btns button[aria-pressed=true]{background:var(--ink);color:var(--bg)}.r-chart svg text{font-size:12px;fill:var(--ink-2)}.r-chart svg text.s{fill:var(--ink);font-weight:600}table{border-collapse:collapse;width:100%;font-size:13px;margin-top:8px;font-variant-numeric:tabular-nums}td,th{text-align:right;padding:6px 4px;border-bottom:1px solid var(--rule)}td:first-child,th:first-child{text-align:left}.body{font-size:14px;line-height:1.55}a{color:var(--blue)}</style>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script><script>/* Radar – Quotidiano Nazionale · funzioni condivise per le dataviz (D3 v7) */
+(function () {
+  "use strict";
+
+  // ---------- Sfondo e tema (chiaro/scuro) ----------
+  // QN usa quattro sfondi. La dataviz si adatta a quello che ha davvero dietro:
+  //  1. ?bg=grigio|bianco|nero|notte (o un colore #rrggbb) nell'URL dell'iframe;
+  //  2. il colore inviato dallo script del CMS ({sentinel:'radar-qn', type:'theme', theme, bg});
+  //  3. altrimenti il tema: ?theme= > messaggio del CMS > prefers-color-scheme.
+  // Il tema (testi, griglie, sfumature) si deduce dalla luminosità dello sfondo, così un blocco
+  // scuro dentro una pagina chiara (o il contrario) resta leggibile.
+  var root = document.documentElement;
+  var qs = new URLSearchParams(location.search);
+  var QN_BG = { grigio: "#f7f8f9", bianco: "#ffffff", nero: "#121212", notte: "#060e11" };
+  var urlTheme = /^(light|dark)$/.test(qs.get("theme") || "") ? qs.get("theme") : null;
+  var urlBg = qs.get("bg");
+  var msgTheme = null, msgBg = null;
+  var darkMQ = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+
+  function rgbOf(c) {
+    if (!c) return null;
+    c = String(c).trim().toLowerCase();
+    if (QN_BG[c]) c = QN_BG[c];
+    var m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/.exec(c);
+    if (m) {
+      var h = m[1].length === 3 ? m[1].replace(/./g, "$&$&") : m[1];
+      return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16), 1];
+    }
+    m = /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*(?:,\s*([\d.]+)\s*)?\)$/.exec(c);
+    if (m) return [+m[1], +m[2], +m[3], m[4] == null ? 1 : +m[4]];
+    return null;   // qualunque altra cosa viene ignorata (niente CSS arbitrario)
+  }
+  function hex(rgb) { return "#" + rgb.slice(0, 3).map(function (v) { return ("0" + Math.round(v).toString(16)).slice(-2); }).join(""); }
+  function lum(rgb) {   // luminanza relativa WCAG, 0 = nero, 1 = bianco
+    var a = rgb.slice(0, 3).map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    return 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2];
+  }
+  // se il colore è a un passo da uno dei quattro sfondi QN, usa quello esatto
+  function qnName(rgb) {
+    var best = null, dmin = 1e9;
+    Object.keys(QN_BG).forEach(function (k) {
+      var q = rgbOf(QN_BG[k]);
+      var d = Math.abs(q[0] - rgb[0]) + Math.abs(q[1] - rgb[1]) + Math.abs(q[2] - rgb[2]);
+      if (d < dmin) { dmin = d; best = k; }
+    });
+    return dmin <= 18 ? best : null;
+  }
+  function apply() {
+    var rgb = rgbOf(urlBg) || rgbOf(msgBg);
+    if (rgb && rgb[3] < 0.95) rgb = null;            // sfondo trasparente: non dice niente
+    var name = rgb ? qnName(rgb) : null;
+    var theme;
+    if (urlTheme) theme = urlTheme;
+    else if (rgb) theme = lum(rgb) < 0.18 ? "dark" : "light";
+    else theme = msgTheme || (darkMQ && darkMQ.matches ? "dark" : "light");
+    if (root.getAttribute("data-theme") !== theme) root.setAttribute("data-theme", theme);
+    if (rgb) {
+      root.style.setProperty("--bg", name ? QN_BG[name] : hex(rgb));
+      root.setAttribute("data-bg", name || "altro");
+    } else {
+      root.style.removeProperty("--bg");
+      root.removeAttribute("data-bg");
+    }
+  }
+  apply();
+  if (darkMQ && darkMQ.addEventListener) darkMQ.addEventListener("change", apply);
+  window.addEventListener("message", function (e) {
+    var d = e.data;
+    if (!d || typeof d !== "object" || d.sentinel !== "radar-qn" || d.type !== "theme") return;
+    msgTheme = d.theme === "dark" || d.theme === "light" ? d.theme : null;
+    msgBg = typeof d.bg === "string" ? d.bg : null;
+    apply();
+  });
+
+  // ---------- Logo QN in alto a destra, in linea con il titolo ----------
+  // Un solo SVG (currentColor): il colore lo decide il CSS in base allo sfondo
+  // (--logo: #0e0f11 su grigio e bianco, #ffffff su nero e notte).
+  var QN_LOGO_PATH = "M198.191 0.0308838C291.679 1.40807 396.303 79.4122 396.303 201.18C396.303 295.975 334.916 348.183 334.805 348.277C334.805 348.277 337.618 358.821 353.045 371.041H353.03C368.736 383.486 386.574 386.299 402.639 386.161V398.563C402.544 398.566 364.081 399.914 337.259 396.646C306.99 392.959 273.52 386.204 250.854 366.304C207.268 328.035 211.56 270.951 169.453 270.856C157.095 270.827 147.967 277.334 142.305 284.343C140.298 286.835 138.942 289.758 138.942 291.849C138.942 296.383 137.39 340.94 142.723 355.353C152.246 381.097 175.204 391.794 193.459 393.404C225.633 396.238 246.122 384.805 246.122 384.805C249.983 387.829 255.316 390.599 257.228 391.459C251.557 396.727 227.764 406.797 198.185 405.996C89.4376 403.052 0.000195909 314.205 0 201.188V201.108C3.56752 78.4071 103.048 -1.37545 198.191 0.0308838ZM581.85 3.43518L742.506 240.334V15.8365H704.479V3.43518H795V15.8365H757.083V397.624H675.763L469.521 93.36V386.17H507.547V398.571H416.968V386.17H454.943V15.8365H416.968V3.43518H581.85ZM198.191 11.2672C163.307 11.2672 138.957 40.1076 138.957 70.1871L139.045 256.662C139.045 256.662 158.817 226.837 198.191 225.154C235.127 223.573 257.426 247.284 257.426 247.284V70.9596C257.426 36.8797 230.446 11.2672 198.191 11.2672Z";
+  function addLogo() {
+    var head = document.querySelector(".radar > header");
+    if (!head || head.querySelector(".r-logo") || head.hasAttribute("data-no-logo")) return;
+    var ns = "http://www.w3.org/2000/svg";
+    var svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("class", "r-logo");
+    svg.setAttribute("viewBox", "0 0 795 407");
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", "QN Quotidiano Nazionale");
+    var t = document.createElementNS(ns, "title");
+    t.textContent = "QN Quotidiano Nazionale";
+    var path = document.createElementNS(ns, "path");
+    path.setAttribute("d", QN_LOGO_PATH);
+    path.setAttribute("fill", "currentColor");
+    svg.appendChild(t); svg.appendChild(path);
+    head.appendChild(svg);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", addLogo);
+  else addLogo();
+
+  // ---------- Formati numerici italiani ----------
+  var locale = d3.formatLocale({
+    decimal: ",",
+    thousands: ".",
+    grouping: [3],
+    currency: ["", " €"],
+    percent: "%",
+    minus: "−"
+  });
+  var timeLocale = d3.timeFormatLocale({
+    dateTime: "%A %e %B %Y, %X",
+    date: "%d/%m/%Y",
+    time: "%H:%M:%S",
+    periods: ["AM", "PM"],
+    days: ["domenica", "lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato"],
+    shortDays: ["dom", "lun", "mar", "mer", "gio", "ven", "sab"],
+    months: ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"],
+    shortMonths: ["gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"]
+  });
+
+  /** fmt(n, decimali): numero all'italiana con decimali fissi */
+  function fmt(n, dec) {
+    if (n == null || isNaN(n)) return "–";
+    return locale.format(",." + (dec || 0) + "f")(n);
+  }
+  function pct(share, dec) {
+    return fmt(share * 100, dec == null ? 1 : dec) + "%";
+  }
+
+  // ---------- CSV italiano: separatore ; e virgola decimale ----------
+  function splitRow(line) {
+    var out = [], cur = "", q = false;
+    for (var i = 0; i < line.length; i++) {
+      var c = line[i];
+      if (c === '"') { q = !q; cur += c; }
+      else if (c === ";" && !q) { out.push(cur); cur = ""; }
+      else cur += c;
+    }
+    out.push(cur);
+    return out.map(function (f) {
+      f = f.trim();
+      // campo interamente tra virgolette: tolgo le virgolette esterne
+      var m = /^"((?:[^"]|"")*)"$/.exec(f);
+      return m ? m[1].replace(/""/g, '"') : f;
+    });
+  }
+  function parseCSV(text) {
+    var lines = text.replace(/^﻿/, "").split(/\r?\n/).filter(function (l) { return l.trim() !== ""; });
+    var head = splitRow(lines[0]);
+    return lines.slice(1).map(function (l) {
+      var cells = splitRow(l), row = {};
+      head.forEach(function (h, i) { row[h] = cells[i] == null ? "" : cells[i]; });
+      return row;
+    });
+  }
+  /** "1.234,5" -> 1234.5 ; "" -> null */
+  function num(s) {
+    if (s == null) return null;
+    s = String(s).trim();
+    if (s === "") return null;
+    var v = +s.replace(/\./g, "").replace(",", ".");
+    return isNaN(v) ? null : v;
+  }
+  function loadCSV(url) {
+    return fetch(url, { cache: "no-cache" }).then(function (r) {
+      if (!r.ok) throw new Error("CSV non trovato: " + url);
+      return r.text();
+    }).then(parseCSV);
+  }
+
+  // ---------- Ambiente ----------
+  var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var DUR = reduced ? 0 : 750;
+  var EASE = d3.easeCubicOut;
+  function isNarrow(w) { return w < 520; }
+
+  // ---------- Altezza iframe ----------
+  function postHeight() {
+    var el = document.querySelector(".radar") || document.body;
+    var cs = getComputedStyle(document.body);
+    var h = Math.ceil(el.getBoundingClientRect().height + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom));
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ sentinel: "radar-qn", type: "height", height: h }, "*");
+    }
+  }
+  var heightTimer;
+  function scheduleHeight() { clearTimeout(heightTimer); heightTimer = setTimeout(postHeight, 60); }
+  window.addEventListener("load", postHeight);
+  window.addEventListener("resize", scheduleHeight);
+  if (window.ResizeObserver) {
+    document.addEventListener("DOMContentLoaded", function () {
+      new ResizeObserver(scheduleHeight).observe(document.querySelector(".radar") || document.body);
+    });
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(scheduleHeight);
+
+  // ---------- Primo ingresso nel viewport ----------
+  function onFirstView(el, cb) {
+    if (reduced || !("IntersectionObserver" in window)) { cb(); return; }
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { io.disconnect(); cb(); }
+      });
+    }, { threshold: 0.25 });
+    io.observe(el);
+  }
+
+  /**
+   * Ridisegna al cambio di larghezza. draw(width, phase) con phase:
+   *  "pre"    -> elementi nello stato iniziale (prima dell'ingresso nel viewport)
+   *  "play"   -> animazione d'ingresso dallo stato iniziale a quello finale
+   *  "static" -> stato finale senza animazione (resize, reduced motion)
+   */
+  function responsive(container, draw) {
+    var node = typeof container === "string" ? document.querySelector(container) : container;
+    var lastW = 0, played = reduced;
+    function render(phase) {
+      var w = Math.floor(node.getBoundingClientRect().width);
+      if (!w) return;
+      lastW = w;
+      draw(w, phase);
+      scheduleHeight();
+    }
+    render(played ? "static" : "pre");
+    if (!played) onFirstView(node, function () { played = true; render("play"); });
+    var t;
+    window.addEventListener("resize", function () {
+      clearTimeout(t);
+      t = setTimeout(function () {
+        var w = Math.floor(node.getBoundingClientRect().width);
+        if (w !== lastW) render(played ? "static" : "pre");
+      }, 120);
+    });
+  }
+
+  /** Applica stato iniziale/finale secondo la fase (vedi responsive) */
+  function enter(sel, phase, initial, final, delay) {
+    if (phase === "static") { final(sel); return sel; }
+    initial(sel);
+    if (phase === "play") {
+      var tr = sel.transition().duration(DUR).ease(EASE);
+      if (delay) tr.delay(delay);
+      final(tr);
+    }
+    return sel;
+  }
+
+  /** Conta da 0 al valore finale in un elemento HTML o SVG text */
+  function countUp(sel, value, format, phase, delay) {
+    if (phase === "static" || !DUR) { sel.text(format(value)); return; }
+    if (phase === "pre") { sel.text(format(0)); return; }
+    var dur = DUR;
+    sel.transition().delay(delay || 0).duration(dur).ease(EASE).tween("text", function () {
+      var node = this, i = d3.interpolateNumber(0, value);
+      return function (t) { node.textContent = format(i(t)); };
+    });
+  }
+
+  // ---------- Tooltip ----------
+  function tooltip(container) {
+    var host = d3.select(container);
+    var tip = host.append("div").attr("class", "r-tip").attr("role", "status").attr("aria-live", "polite");
+    function show(html, x, y) {
+      tip.html(html).classed("is-on", true);
+      var W = host.node().getBoundingClientRect().width;
+      var tw = tip.node().offsetWidth, th = tip.node().offsetHeight;
+      var left = x + 14;
+      if (left + tw > W) left = x - tw - 14;
+      if (left < 0) left = Math.max(0, Math.min(W - tw, x - tw / 2));
+      var top = y - th - 12;
+      if (top < -8) top = y + 16;
+      tip.style("transform", "translate(" + Math.round(left) + "px," + Math.round(top) + "px)");
+    }
+    function hide() { tip.classed("is-on", false); }
+    return { show: show, hide: hide, node: tip.node() };
+  }
+  /** html del tooltip: titolo in grassetto, valore grande, righe extra, nota */
+  function tipHTML(o) {
+    var h = '<div class="r-tip__t">' + o.title + "</div>";
+    if (o.value != null) h += '<div class="r-tip__v">' + o.value + (o.unit ? " <small>" + o.unit + "</small>" : "") + "</div>";
+    if (o.rows && o.rows.length) {
+      h += '<div class="r-tip__rows">' + o.rows.map(function (r) {
+        return '<div class="r-tip__row"><span>' + r[0] + "</span><b>" + r[1] + "</b></div>";
+      }).join("") + "</div>";
+    }
+    if (o.note) h += '<div class="r-tip__note">' + o.note + "</div>";
+    return h;
+  }
+  /** chiude i tooltip quando si tocca fuori dal grafico (mobile) */
+  function dismissOutside(container, fn) {
+    document.addEventListener("pointerdown", function (e) {
+      if (!container.contains(e.target)) fn();
+    });
+  }
+
+  // ---------- Testo SVG a capo ----------
+  function wrap(textSel, width, lineHeight) {
+    lineHeight = lineHeight || 1.35;
+    textSel.each(function () {
+      var text = d3.select(this);
+      var words = text.text().split(/\s+/).reverse();
+      var x = text.attr("x") || 0, y = text.attr("y") || 0, dy = parseFloat(text.attr("dy") || 0);
+      var fs = parseFloat(getComputedStyle(this).fontSize) || 13;
+      text.text(null);
+      var line = [], n = 0, word;
+      var tspan = text.append("tspan").attr("x", x).attr("y", y).attr("dy", dy + "px");
+      while ((word = words.pop())) {
+        line.push(word);
+        tspan.text(line.join(" "));
+        if (tspan.node().getComputedTextLength() > width && line.length > 1) {
+          line.pop();
+          tspan.text(line.join(" "));
+          line = [word];
+          n++;
+          tspan = text.append("tspan").attr("x", x).attr("y", y).attr("dy", (dy + n * fs * lineHeight) + "px").text(word);
+        }
+      }
+      text.attr("data-lines", n + 1);
+    });
+    return textSel;
+  }
+
+  /** Path di una barra verticale con angoli superiori smussati (r) */
+  function barPathV(x, y, w, h, r) {
+    if (h <= 0 || w <= 0) return "M" + x + "," + (y + h) + "h" + w + "v0h" + (-w) + "Z";
+    r = Math.min(r, w / 2, h);
+    return "M" + x + "," + (y + h) +
+      "V" + (y + r) + "Q" + x + "," + y + " " + (x + r) + "," + y +
+      "H" + (x + w - r) + "Q" + (x + w) + "," + y + " " + (x + w) + "," + (y + r) +
+      "V" + (y + h) + "Z";
+  }
+  /** Path di una barra orizzontale con angoli destri smussati */
+  function barPathH(x, y, w, h, r) {
+    if (w <= 0) return "M" + x + "," + y + "h0v" + h + "h0Z";
+    r = Math.min(r, h / 2, w);
+    return "M" + x + "," + y +
+      "H" + (x + w - r) + "Q" + (x + w) + "," + y + " " + (x + w) + "," + (y + r) +
+      "V" + (y + h - r) + "Q" + (x + w) + "," + (y + h) + " " + (x + w - r) + "," + (y + h) +
+      "H" + x + "Z";
+  }
+
+  /** Mostra un errore leggibile se il CSV non si carica */
+  function fail(container, err) {
+    d3.select(container).append("p").attr("class", "r-note").text("Dati non disponibili. " + (err && err.message ? err.message : ""));
+    scheduleHeight();
+    if (window.console) console.error(err);
+  }
+
+  window.Radar = {
+    locale: locale, timeLocale: timeLocale, fmt: fmt, pct: pct,
+    num: num, parseCSV: parseCSV, loadCSV: loadCSV,
+    reduced: reduced, DUR: DUR, EASE: EASE, isNarrow: isNarrow,
+    postHeight: postHeight, scheduleHeight: scheduleHeight,
+    addLogo: addLogo, onFirstView: onFirstView, responsive: responsive, enter: enter, countUp: countUp,
+    tooltip: tooltip, tipHTML: tipHTML, dismissOutside: dismissOutside,
+    wrap: wrap, barPathV: barPathV, barPathH: barPathH, fail: fail
+  };
+})();
+</script></head><body>
+<div id="app"></div>
+<script>
+const IDX=5,TITOLO="Rimpatri ogni 100 ordini di espulsione";
+const D={"asilo": {"AT": {"2023-01": 4095, "2023-02": 2480, "2023-03": 3045, "2023-04": 3295, "2023-05": 4145, "2023-06": 4765, "2023-07": 5285, "2023-08": 6685, "2023-09": 7995, "2023-10": 9710, "2023-11": 2315, "2023-12": 2350, "2024-01": 1970, "2024-02": 1885, "2024-03": 2220, "2024-04": 2030, "2024-05": 2335, "2024-06": 1655, "2024-07": 1575, "2024-08": 1545, "2024-09": 1725, "2024-10": 2205, "2024-11": 1515, "2024-12": 1600, "2025-01": 1370, "2025-02": 910, "2025-03": 925, "2025-04": 1010, "2025-05": 1145, "2025-06": 915, "2025-07": 1285, "2025-08": 1175, "2025-09": 1195, "2025-10": 1045, "2025-11": 800, "2025-12": 730, "2026-01": 735, "2026-02": 675, "2026-03": 640, "2026-04": 645, "2026-05": 590, "2026-06": 560, "2026-07": 685, "2026-08": 640, "2026-09": 745, "2026-10": 635, "2026-11": 665}, "BE": {"2023-01": 2285, "2023-02": 1945, "2023-03": 2040, "2023-04": 1630, "2023-05": 2235, "2023-06": 2230, "2023-07": 2480, "2023-08": 3130, "2023-09": 2755, "2023-10": 3125, "2023-11": 2735, "2023-12": 2720, "2024-01": 2595, "2024-02": 2215, "2024-03": 2175, "2024-04": 2560, "2024-05": 2625, "2024-06": 2190, "2024-07": 2905, "2024-08": 2810, "2024-09": 3130, "2024-10": 3640, "2024-11": 2835, "2024-12": 3035, "2025-01": 2835, "2025-02": 2435, "2025-03": 2010, "2025-04": 2280, "2025-05": 2080, "2025-06": 2460, "2025-07": 2630, "2025-08": 2405, "2025-09": 2360, "2025-10": 2285, "2025-11": 1720, "2025-12": 2050, "2026-01": 1815, "2026-02": 1515, "2026-03": 1510, "2026-04": 1605, "2026-05": 1365, "2026-06": 1640, "2026-07": 1580, "2026-08": 1735, "2026-09": 1650, "2026-10": 1700}, "BG": {"2023-01": 1280, "2023-02": 730, "2023-03": 1305, "2023-04": 1010, "2023-05": 1480, "2023-06": 1835, "2023-07": 2335, "2023-08": 3195, "2023-09": 3125, "2023-10": 3000, "2023-11": 2335, "2023-12": 760, "2024-01": 755, "2024-02": 545, "2024-03": 695, "2024-04": 725, "2024-05": 785, "2024-06": 1055, "2024-07": 1645, "2024-08": 1975, "2024-09": 1505, "2024-10": 1470, "2024-11": 615, "2024-12": 370, "2025-01": 360, "2025-02": 265, "2025-03": 180, "2025-04": 365, "2025-05": 295, "2025-06": 230, "2025-07": 330, "2025-08": 350, "2025-09": 425, "2025-10": 425, "2025-11": 315, "2025-12": 265, "2026-01": 240, "2026-02": 60, "2026-03": 130, "2026-04": 230, "2026-05": 165, "2026-06": 220, "2026-07": 230, "2026-08": 195, "2026-09": 190, "2026-10": 115}, "CY": {"2023-01": 705, "2023-02": 800, "2023-03": 1680, "2023-04": 645, "2023-05": 1005, "2023-06": 735, "2023-07": 920, "2023-08": 895, "2023-09": 730, "2023-10": 1095, "2023-11": 1425, "2023-12": 1025, "2024-01": 975, "2024-02": 800, "2024-03": 1140, "2024-04": 1525, "2024-05": 280, "2024-06": 170, "2024-07": 190, "2024-08": 265, "2024-09": 300, "2024-10": 480, "2024-11": 395, "2024-12": 230, "2025-01": 255, "2025-02": 230, "2025-03": 300, "2025-04": 240, "2025-05": 255, "2025-06": 240, "2025-07": 190, "2025-08": 235, "2025-09": 265, "2025-10": 330, "2025-11": 165, "2025-12": 130, "2026-01": 140, "2026-02": 165, "2026-03": 185, "2026-04": 155, "2026-05": 105, "2026-06": 90, "2026-07": 145, "2026-08": 135, "2026-09": 210, "2026-10": 210}, "CZ": {"2023-01": 110, "2023-02": 70, "2023-03": 95, "2023-04": 80, "2023-05": 90, "2023-06": 95, "2023-07": 105, "2023-08": 120, "2023-09": 85, "2023-10": 150, "2023-11": 80, "2023-12": 50, "2024-01": 80, "2024-02": 110, "2024-03": 65, "2024-04": 90, "2024-05": 75, "2024-06": 75, "2024-07": 115, "2024-08": 95, "2024-09": 95, "2024-10": 95, "2024-11": 60, "2024-12": 70, "2025-01": 85, "2025-02": 70, "2025-03": 95, "2025-04": 70, "2025-05": 65, "2025-06": 55, "2025-07": 105, "2025-08": 55, "2025-09": 90, "2025-10": 75, "2025-11": 90, "2025-12": 75, "2026-01": 75, "2026-02": 75, "2026-03": 80, "2026-04": 75, "2026-05": 115, "2026-06": 95, "2026-07": 95, "2026-08": 85, "2026-09": 95, "2026-10": 65}, "DE": {"2023-01": 30390, "2023-02": 25555, "2023-03": 26660, "2023-04": 20960, "2023-05": 23335, "2023-06": 24525, "2023-07": 25120, "2023-08": 29430, "2023-09": 29620, "2023-10": 34000, "2023-11": 36500, "2023-12": 23025, "2024-01": 28470, "2024-02": 21250, "2024-03": 18030, "2024-04": 18585, "2024-05": 18310, "2024-06": 17620, "2024-07": 19465, "2024-08": 19380, "2024-09": 19065, "2024-10": 20570, "2024-11": 16825, "2024-12": 12180, "2025-01": 15445, "2025-02": 11575, "2025-03": 9405, "2025-04": 9480, "2025-05": 8345, "2025-06": 7235, "2025-07": 8755, "2025-08": 8285, "2025-09": 9855, "2025-10": 9580, "2025-11": 8745, "2025-12": 6530, "2026-01": 8145, "2026-02": 7365, "2026-03": 7350, "2026-04": 6555, "2026-05": 5965, "2026-06": 4265, "2026-07": 3075, "2026-08": 3135, "2026-09": 3580}, "DK": {"2023-01": 210, "2023-02": 250, "2023-03": 185, "2023-04": 185, "2023-05": 180, "2023-06": 185, "2023-07": 185, "2023-08": 250, "2023-09": 175, "2023-10": 220, "2023-11": 200, "2023-12": 150, "2024-01": 220, "2024-02": 160, "2024-03": 140, "2024-04": 180, "2024-05": 155, "2024-06": 170, "2024-07": 175, "2024-08": 155, "2024-09": 220, "2024-10": 235, "2024-11": 245, "2024-12": 155, "2025-01": 190, "2025-02": 130, "2025-03": 135, "2025-04": 155, "2025-05": 150, "2025-06": 165, "2025-07": 165, "2025-08": 135, "2025-09": 175, "2025-10": 160, "2025-11": 170, "2025-12": 130, "2026-01": 155, "2026-02": 125, "2026-03": 110, "2026-04": 110, "2026-05": 105, "2026-06": 135, "2026-07": 110, "2026-08": 95, "2026-09": 145, "2026-10": 145}, "EE": {"2023-01": 560, "2023-02": 515, "2023-03": 525, "2023-04": 390, "2023-05": 390, "2023-06": 260, "2023-07": 300, "2023-08": 265, "2023-09": 215, "2023-10": 210, "2023-11": 225, "2023-12": 120, "2024-01": 165, "2024-02": 130, "2024-03": 125, "2024-04": 120, "2024-05": 125, "2024-06": 90, "2024-07": 115, "2024-08": 95, "2024-09": 90, "2024-10": 105, "2024-11": 95, "2024-12": 75, "2025-01": 125, "2025-02": 100, "2025-03": 110, "2025-04": 95, "2025-05": 80, "2025-06": 60, "2025-07": 55, "2025-08": 70, "2025-09": 80, "2025-10": 80, "2025-11": 70, "2025-12": 70, "2026-01": 65, "2026-02": 40, "2026-03": 85, "2026-04": 50, "2026-05": 50, "2026-06": 40, "2026-07": 125, "2026-08": 65, "2026-09": 155, "2026-10": 225, "2026-11": 80}, "EL": {"2023-01": 3435, "2023-02": 2380, "2023-03": 2550, "2023-04": 2315, "2023-05": 675, "2023-06": 2865, "2023-07": 3440, "2023-08": 5960, "2023-09": 7765, "2023-10": 9970, "2023-11": 10285, "2023-12": 6260, "2024-01": 6110, "2024-02": 5470, "2024-03": 3750, "2024-04": 3745, "2024-05": 3455, "2024-06": 4720, "2024-07": 5730, "2024-08": 6220, "2024-09": 6860, "2024-10": 8255, "2024-11": 8265, "2024-12": 6415, "2025-01": 5200, "2025-02": 4185, "2025-03": 4120, "2025-04": 3085, "2025-05": 3160, "2025-06": 4100, "2025-07": 4800, "2025-08": 6790, "2025-09": 5400, "2025-10": 6050, "2025-11": 4410, "2025-12": 4075, "2026-01": 4860, "2026-02": 3560, "2026-03": 2410, "2026-04": 2710, "2026-05": 3605, "2026-06": 3955, "2026-07": 3715, "2026-08": 4635, "2026-09": 6245}, "ES": {"2023-01": 10890, "2023-02": 12840, "2023-03": 15570, "2023-04": 12910, "2023-05": 17410, "2023-06": 16075, "2023-07": 11950, "2023-08": 12075, "2023-09": 13395, "2023-10": 12505, "2023-11": 14105, "2023-12": 10750, "2024-01": 13855, "2024-02": 13760, "2024-03": 13425, "2024-04": 15640, "2024-05": 16345, "2024-06": 15015, "2024-07": 11985, "2024-08": 10615, "2024-09": 12690, "2024-10": 15905, "2024-11": 15005, "2024-12": 11235, "2025-01": 13230, "2025-02": 12805, "2025-03": 13335, "2025-04": 11305, "2025-05": 12755, "2025-06": 12650, "2025-07": 10720, "2025-08": 8470, "2025-09": 11355, "2025-10": 12890, "2025-11": 11880, "2025-12": 9655, "2026-01": 10865, "2026-02": 10410, "2026-03": 10840, "2026-04": 8350, "2026-05": 7945, "2026-06": 2850, "2026-07": 3590, "2026-08": 3030, "2026-09": 1045, "2026-10": 4925}, "FI": {"2023-01": 295, "2023-02": 235, "2023-03": 240, "2023-04": 230, "2023-05": 295, "2023-06": 305, "2023-07": 250, "2023-08": 305, "2023-09": 335, "2023-10": 315, "2023-11": 1120, "2023-12": 545, "2024-01": 305, "2024-02": 190, "2024-03": 155, "2024-04": 150, "2024-05": 200, "2024-06": 150, "2024-07": 175, "2024-08": 195, "2024-09": 190, "2024-10": 205, "2024-11": 165, "2024-12": 190, "2025-01": 135, "2025-02": 125, "2025-03": 105, "2025-04": 180, "2025-05": 175, "2025-06": 140, "2025-07": 165, "2025-08": 220, "2025-09": 195, "2025-10": 200, "2025-11": 125, "2025-12": 205, "2026-01": 140, "2026-02": 185, "2026-03": 130, "2026-04": 110, "2026-05": 120, "2026-06": 125, "2026-07": 140, "2026-08": 150, "2026-09": 180, "2026-10": 165}, "FR": {"2023-01": 13390, "2023-02": 10975, "2023-03": 11780, "2023-04": 10200, "2023-05": 10775, "2023-06": 12390, "2023-07": 10525, "2023-08": 11900, "2023-09": 13020, "2023-10": 14830, "2023-11": 13980, "2023-12": 11395, "2024-01": 11485, "2024-02": 10095, "2024-03": 10415, "2024-04": 10730, "2024-05": 10555, "2024-06": 10430, "2024-07": 11230, "2024-08": 9945, "2024-09": 11435, "2024-10": 12490, "2024-11": 10690, "2024-12": 10415, "2025-01": 11120, "2025-02": 10085, "2025-03": 10060, "2025-04": 10345, "2025-05": 8900, "2025-06": 8955, "2025-07": 9560, "2025-08": 9310, "2025-09": 10180, "2025-10": 10875, "2025-11": 8850, "2025-12": 8240, "2026-01": 9295, "2026-02": 7905, "2026-03": 8905, "2026-04": 8650, "2026-05": 7180, "2026-06": 9165, "2026-07": 9010, "2026-08": 8665, "2026-09": 10265, "2026-10": 10610}, "HR": {"2023-01": 145, "2023-02": 155, "2023-03": 175, "2023-04": 165, "2023-05": 185, "2023-06": 90, "2023-07": 135, "2023-08": 95, "2023-09": 100, "2023-10": 90, "2023-11": 180, "2023-12": 120, "2024-01": 50, "2024-02": 70, "2024-03": 85, "2024-04": 120, "2024-05": 115, "2024-06": 80, "2024-07": 70, "2024-08": 45, "2024-09": 90, "2024-10": 110, "2024-11": 70, "2024-12": 95, "2025-01": 75, "2025-02": 85, "2025-03": 90, "2025-04": 70, "2025-05": 95, "2025-06": 55, "2025-07": 80, "2025-08": 50, "2025-09": 45, "2025-10": 70, "2025-11": 70, "2025-12": 60, "2026-01": 80, "2026-02": 60, "2026-03": 65, "2026-04": 60, "2026-05": 35, "2026-06": 70, "2026-07": 340, "2026-08": 335, "2026-09": 360, "2026-10": 320}, "HU": {"2023-01": 5, "2023-02": 0, "2023-03": 0, "2023-04": 5, "2023-05": 0, "2023-06": 5, "2023-07": 0, "2023-08": 0, "2023-09": 5, "2023-10": 5, "2023-11": 0, "2023-12": 0, "2024-01": 0, "2024-02": 0, "2024-03": 0, "2024-04": 5, "2024-05": 5, "2024-06": 0, "2024-07": 5, "2024-08": 0, "2024-09": 5, "2024-10": 5, "2024-11": 0, "2024-12": 5, "2025-01": 5, "2025-02": 10, "2025-03": 5, "2025-04": 5, "2025-05": 10, "2025-06": 5, "2025-07": 10, "2025-08": 5, "2025-09": 15, "2025-10": 10, "2025-11": 10, "2025-12": 15, "2026-01": 15, "2026-02": 5, "2026-03": 5, "2026-04": 5, "2026-05": 10, "2026-06": 5, "2026-07": 10, "2026-08": 5, "2026-09": 15, "2026-10": 10}, "IE": {"2023-01": 1305, "2023-02": 830, "2023-03": 855, "2023-04": 630, "2023-05": 925, "2023-06": 890, "2023-07": 1020, "2023-08": 1155, "2023-09": 1245, "2023-10": 1480, "2023-11": 1455, "2023-12": 1425, "2024-01": 1770, "2024-02": 1565, "2024-03": 1815, "2024-04": 2025, "2024-05": 2000, "2024-06": 1400, "2024-07": 1720, "2024-08": 1685, "2024-09": 1545, "2024-10": 1045, "2024-11": 880, "2024-12": 990, "2025-01": 1070, "2025-02": 1080, "2025-03": 840, "2025-04": 1075, "2025-05": 925, "2025-06": 985, "2025-07": 1145, "2025-08": 1020, "2025-09": 1315, "2025-10": 1200, "2025-11": 1080, "2025-12": 1245, "2026-01": 1095, "2026-02": 1000, "2026-03": 905, "2026-04": 1030, "2026-05": 985, "2026-06": 1065, "2026-07": 725, "2026-08": 620, "2026-09": 580}, "IT": {"2023-01": 8415, "2023-02": 9840, "2023-03": 11335, "2023-04": 8175, "2023-05": 11045, "2023-06": 10730, "2023-07": 9825, "2023-08": 10005, "2023-09": 11930, "2023-10": 14950, "2023-11": 14160, "2023-12": 10160, "2024-01": 12920, "2024-02": 13345, "2024-03": 15115, "2024-04": 13485, "2024-05": 14770, "2024-06": 11685, "2024-07": 13235, "2024-08": 9620, "2024-09": 11895, "2024-10": 13715, "2024-11": 11620, "2024-12": 9715, "2025-01": 10905, "2025-02": 10715, "2025-03": 12390, "2025-04": 4960, "2025-05": 12185, "2025-06": 10090, "2025-07": 11400, "2025-08": 9240, "2025-09": 11385, "2025-10": 12820, "2025-11": 12390, "2025-12": 10180, "2026-01": 10790, "2026-02": 10645, "2026-03": 10955, "2026-04": 9710, "2026-05": 10660, "2026-06": 9660, "2026-07": 5140, "2026-08": 5115, "2026-09": 5195, "2026-10": 5925}, "LT": {"2023-01": 50, "2023-02": 25, "2023-03": 55, "2023-04": 25, "2023-05": 35, "2023-06": 40, "2023-07": 65, "2023-08": 40, "2023-09": 35, "2023-10": 65, "2023-11": 45, "2023-12": 30, "2024-01": 40, "2024-02": 35, "2024-03": 35, "2024-04": 20, "2024-05": 25, "2024-06": 10, "2024-07": 20, "2024-08": 30, "2024-09": 20, "2024-10": 15, "2024-11": 30, "2024-12": 15, "2025-01": 20, "2025-02": 20, "2025-03": 20, "2025-04": 10, "2025-05": 45, "2025-06": 15, "2025-07": 30, "2025-08": 25, "2025-09": 40, "2025-10": 40, "2025-11": 35, "2025-12": 25, "2026-01": 25, "2026-02": 10, "2026-03": 20, "2026-04": 20, "2026-05": 20, "2026-06": 20, "2026-07": 50, "2026-08": 65, "2026-09": 100, "2026-10": 75}, "LU": {"2023-01": 190, "2023-02": 160, "2023-03": 190, "2023-04": 180, "2023-05": 215, "2023-06": 230, "2023-07": 195, "2023-08": 240, "2023-09": 260, "2023-10": 310, "2023-11": 245, "2023-12": 195, "2024-01": 170, "2024-02": 170, "2024-03": 160, "2024-04": 130, "2024-05": 155, "2024-06": 130, "2024-07": 170, "2024-08": 165, "2024-09": 185, "2024-10": 245, "2024-11": 205, "2024-12": 245, "2025-01": 185, "2025-02": 170, "2025-03": 145, "2025-04": 125, "2025-05": 175, "2025-06": 110, "2025-07": 155, "2025-08": 130, "2025-09": 150, "2025-10": 165, "2025-11": 130, "2025-12": 120, "2026-01": 115, "2026-02": 100, "2026-03": 110, "2026-04": 140, "2026-05": 110, "2026-06": 65, "2026-07": 115, "2026-08": 80, "2026-09": 85}, "LV": {"2023-01": 65, "2023-02": 45, "2023-03": 25, "2023-04": 205, "2023-05": 120, "2023-06": 115, "2023-07": 110, "2023-08": 145, "2023-09": 235, "2023-10": 335, "2023-11": 190, "2023-12": 40, "2024-01": 15, "2024-02": 20, "2024-03": 60, "2024-04": 60, "2024-05": 90, "2024-06": 40, "2024-07": 90, "2024-08": 215, "2024-09": 75, "2024-10": 55, "2024-11": 25, "2024-12": 50, "2025-01": 35, "2025-02": 50, "2025-03": 25, "2025-04": 60, "2025-05": 145, "2025-06": 155, "2025-07": 190, "2025-08": 130, "2025-09": 130, "2025-10": 135, "2025-11": 145, "2025-12": 85, "2026-01": 15, "2026-02": 10, "2026-03": 10, "2026-04": 105, "2026-05": 240, "2026-06": 350, "2026-07": 210, "2026-08": 130, "2026-09": 140, "2026-10": 120, "2026-11": 120}, "MT": {"2023-01": 45, "2023-02": 25, "2023-03": 25, "2023-04": 25, "2023-05": 45, "2023-06": 45, "2023-07": 35, "2023-08": 10, "2023-09": 70, "2023-10": 95, "2023-11": 45, "2023-12": 30, "2024-01": 40, "2024-02": 80, "2024-03": 45, "2024-04": 40, "2024-05": 25, "2024-06": 25, "2024-07": 25, "2024-08": 30, "2024-09": 30, "2024-10": 45, "2024-11": 40, "2024-12": 20, "2025-01": 55, "2025-02": 35, "2025-03": 15, "2025-04": 40, "2025-05": 15, "2025-06": 30, "2025-07": 35, "2025-08": 25, "2025-09": 20, "2025-10": 60, "2025-11": 50, "2025-12": 20, "2026-01": 25, "2026-02": 15, "2026-03": 20, "2026-04": 30, "2026-05": 20, "2026-06": 45, "2026-07": 55, "2026-08": 30, "2026-09": 25, "2026-10": 10}, "NL": {"2023-01": 2490, "2023-02": 2215, "2023-03": 2240, "2023-04": 2355, "2023-05": 2555, "2023-06": 3040, "2023-07": 3565, "2023-08": 3310, "2023-09": 3630, "2023-10": 5005, "2023-11": 4130, "2023-12": 3825, "2024-01": 3235, "2024-02": 2675, "2024-03": 3045, "2024-04": 2870, "2024-05": 2795, "2024-06": 2035, "2024-07": 2580, "2024-08": 2610, "2024-09": 2915, "2024-10": 2735, "2024-11": 2360, "2024-12": 2140, "2025-01": 1650, "2025-02": 1545, "2025-03": 1335, "2025-04": 1520, "2025-05": 1785, "2025-06": 1990, "2025-07": 2065, "2025-08": 1980, "2025-09": 2710, "2025-10": 2480, "2025-11": 2490, "2025-12": 2565, "2026-01": 2070, "2026-02": 1950, "2026-03": 1945, "2026-04": 2090, "2026-05": 2135, "2026-06": 1800, "2026-07": 1865, "2026-08": 1735, "2026-09": 1980, "2026-10": 2225}, "PL": {"2023-01": 665, "2023-02": 525, "2023-03": 580, "2023-04": 450, "2023-05": 565, "2023-06": 620, "2023-07": 680, "2023-08": 685, "2023-09": 755, "2023-10": 865, "2023-11": 745, "2023-12": 585, "2024-01": 775, "2024-02": 920, "2024-03": 955, "2024-04": 1095, "2024-05": 1495, "2024-06": 1615, "2024-07": 1220, "2024-08": 1150, "2024-09": 1435, "2024-10": 1340, "2024-11": 1320, "2024-12": 1120, "2025-01": 1475, "2025-02": 1485, "2025-03": 1460, "2025-04": 975, "2025-05": 965, "2025-06": 880, "2025-07": 805, "2025-08": 685, "2025-09": 740, "2025-10": 645, "2025-11": 480, "2025-12": 565, "2026-01": 455, "2026-02": 430, "2026-03": 470, "2026-04": 420, "2026-05": 430, "2026-06": 370, "2026-07": 360, "2026-08": 300, "2026-09": 320, "2026-10": 360}, "PT": {"2023-01": 175, "2023-02": 170, "2023-03": 150, "2023-04": 165, "2023-05": 175, "2023-06": 190, "2023-07": 185, "2023-08": 155, "2023-09": 185, "2023-10": 285, "2023-11": 380, "2023-12": 390, "2024-01": 470, "2024-02": 420, "2024-03": 225, "2024-04": 180, "2024-05": 155, "2024-06": 210, "2024-07": 170, "2024-08": 165, "2024-09": 160, "2024-10": 210, "2024-11": 160, "2024-12": 150, "2025-01": 150, "2025-02": 155, "2025-03": 145, "2025-04": 180, "2025-05": 175, "2025-06": 135, "2025-07": 95, "2025-08": 130, "2025-09": 130, "2025-10": 135, "2025-11": 160, "2025-12": 160, "2026-01": 135, "2026-02": 95, "2026-03": 145, "2026-04": 100, "2026-05": 110, "2026-06": 75, "2026-07": 85, "2026-08": 85, "2026-09": 95, "2026-10": 95}, "RO": {"2023-01": 670, "2023-02": 705, "2023-03": 1085, "2023-04": 1060, "2023-05": 1140, "2023-06": 970, "2023-07": 675, "2023-08": 720, "2023-09": 740, "2023-10": 820, "2023-11": 685, "2023-12": 605, "2024-01": 285, "2024-02": 245, "2024-03": 235, "2024-04": 205, "2024-05": 140, "2024-06": 100, "2024-07": 225, "2024-08": 195, "2024-09": 235, "2024-10": 160, "2024-11": 145, "2024-12": 95, "2025-01": 105, "2025-02": 65, "2025-03": 125, "2025-04": 90, "2025-05": 150, "2025-06": 135, "2025-07": 90, "2025-08": 55, "2025-09": 80, "2025-10": 105, "2025-11": 55, "2025-12": 100, "2026-01": 75, "2026-02": 50, "2026-03": 65, "2026-04": 55, "2026-05": 50, "2026-06": 70, "2026-07": 30, "2026-08": 525, "2026-09": 435, "2026-10": 360}, "SE": {"2023-01": 885, "2023-02": 850, "2023-03": 860, "2023-04": 655, "2023-05": 740, "2023-06": 785, "2023-07": 685, "2023-08": 800, "2023-09": 785, "2023-10": 705, "2023-11": 655, "2023-12": 560, "2024-01": 680, "2024-02": 690, "2024-03": 600, "2024-04": 580, "2024-05": 580, "2024-06": 495, "2024-07": 485, "2024-08": 535, "2024-09": 595, "2024-10": 570, "2024-11": 495, "2024-12": 480, "2025-01": 515, "2025-02": 535, "2025-03": 450, "2025-04": 400, "2025-05": 395, "2025-06": 425, "2025-07": 405, "2025-08": 395, "2025-09": 465, "2025-10": 450, "2025-11": 345, "2025-12": 325, "2026-01": 255, "2026-02": 270, "2026-03": 355, "2026-04": 310, "2026-05": 245, "2026-06": 255, "2026-07": 220, "2026-08": 195, "2026-09": 315, "2026-10": 275}, "SI": {"2023-01": 430, "2023-02": 385, "2023-03": 555, "2023-04": 515, "2023-05": 600, "2023-06": 630, "2023-07": 595, "2023-08": 915, "2023-09": 665, "2023-10": 640, "2023-11": 595, "2023-12": 660, "2024-01": 600, "2024-02": 525, "2024-03": 415, "2024-04": 410, "2024-05": 305, "2024-06": 275, "2024-07": 450, "2024-08": 575, "2024-09": 475, "2024-10": 540, "2024-11": 450, "2024-12": 445, "2025-01": 255, "2025-02": 260, "2025-03": 250, "2025-04": 360, "2025-05": 365, "2025-06": 330, "2025-07": 440, "2025-08": 410, "2025-09": 375, "2025-10": 330, "2025-11": 325, "2025-12": 255, "2026-01": 125, "2026-02": 180, "2026-03": 110, "2026-04": 85, "2026-05": 195, "2026-06": 100, "2026-07": 2450, "2026-08": 2875, "2026-09": 2895, "2026-10": 2435}, "SK": {"2023-01": 15, "2023-02": 65, "2023-03": 60, "2023-04": 30, "2023-05": 40, "2023-06": 20, "2023-07": 20, "2023-08": 15, "2023-09": 20, "2023-10": 50, "2023-11": 25, "2023-12": 10, "2024-01": 10, "2024-02": 5, "2024-03": 15, "2024-04": 10, "2024-05": 15, "2024-06": 10, "2024-07": 15, "2024-08": 10, "2024-09": 10, "2024-10": 10, "2024-11": 10, "2024-12": 15, "2025-01": 10, "2025-02": 15, "2025-03": 5, "2025-04": 20, "2025-05": 10, "2025-06": 15, "2025-07": 15, "2025-08": 15, "2025-09": 5, "2025-10": 10, "2025-11": 5, "2025-12": 10, "2026-01": 10, "2026-02": 10, "2026-03": 10, "2026-04": 10, "2026-05": 5, "2026-06": 10, "2026-07": 20, "2026-08": 25, "2026-09": 10, "2026-10": 25}}, "ordini": {"AT": {"2021-Q1": 2560, "2021-Q2": 2390, "2021-Q3": 2750, "2021-Q4": 3740, "2022-Q1": 3435, "2022-Q2": 5385, "2022-Q3": 8550, "2022-Q4": 8985, "2023-Q1": 5670, "2023-Q2": 3995, "2023-Q3": 4230, "2023-Q4": 4410, "2024-Q1": 3780, "2024-Q2": 3025, "2024-Q3": 2905, "2024-Q4": 3560, "2025-Q1": 3850, "2025-Q2": 2600, "2025-Q3": 2505, "2025-Q4": 2275, "2026-Q1": 2585, "2026-Q2": 2225, "2026-Q3": 1560}, "BE": {"2021-Q1": 4890, "2021-Q2": 5225, "2021-Q3": 4630, "2021-Q4": 5100, "2022-Q1": 5400, "2022-Q2": 5165, "2022-Q3": 4750, "2022-Q4": 4930, "2023-Q1": 6470, "2023-Q2": 6600, "2023-Q3": 6045, "2023-Q4": 6635, "2024-Q1": 6965, "2024-Q2": 6465, "2024-Q3": 5880, "2024-Q4": 6765, "2025-Q1": 6725, "2025-Q2": 6770, "2025-Q3": 6270, "2025-Q4": 6485, "2026-Q1": 6735, "2026-Q2": 7075, "2026-Q3": 7880}, "BG": {"2021-Q1": 310, "2021-Q2": 285, "2021-Q3": 400, "2021-Q4": 315, "2022-Q1": 260, "2022-Q2": 255, "2022-Q3": 510, "2022-Q4": 3235, "2023-Q1": 2105, "2023-Q2": 3350, "2023-Q3": 8570, "2023-Q4": 2730, "2024-Q1": 1020, "2024-Q2": 1970, "2024-Q3": 3945, "2024-Q4": 1535, "2025-Q1": 705, "2025-Q2": 875, "2025-Q3": 1210, "2025-Q4": 1090, "2026-Q1": 525, "2026-Q2": 700, "2026-Q3": 520}, "CY": {"2021-Q1": 4235, "2021-Q2": 3595, "2021-Q3": 4000, "2021-Q4": 3915, "2022-Q1": 3210, "2022-Q2": 3490, "2022-Q3": 5355, "2022-Q4": 4915, "2023-Q1": 3995, "2023-Q2": 4555, "2023-Q3": 4970, "2023-Q4": 4940, "2024-Q1": 4090, "2024-Q2": 3780, "2024-Q3": 3925, "2024-Q4": 3550, "2025-Q1": 4325, "2025-Q2": 4030, "2025-Q3": 4025, "2025-Q4": 2810, "2026-Q1": 3355, "2026-Q2": 3385, "2026-Q3": 3875}, "CZ": {"2021-Q1": 1570, "2021-Q2": 1755, "2021-Q3": 1570, "2021-Q4": 1990, "2022-Q1": 1260, "2022-Q2": 1645, "2022-Q3": 2710, "2022-Q4": 1605, "2023-Q1": 1615, "2023-Q2": 2080, "2023-Q3": 2140, "2023-Q4": 2015, "2024-Q1": 1345, "2024-Q2": 1230, "2024-Q3": 1175, "2024-Q4": 1055, "2025-Q1": 1220, "2025-Q2": 1150, "2025-Q3": 1460, "2025-Q4": 1415, "2026-Q1": 1430, "2026-Q2": 1275}, "DE": {"2021-Q1": 9830, "2021-Q2": 6710, "2021-Q3": 6905, "2021-Q4": 8070, "2022-Q1": 8625, "2022-Q2": 8275, "2022-Q3": 8510, "2022-Q4": 7450, "2023-Q1": 9905, "2023-Q2": 10600, "2023-Q3": 11470, "2023-Q4": 12650, "2024-Q1": 15400, "2024-Q2": 12885, "2024-Q3": 13660, "2024-Q4": 15135, "2025-Q1": 17915, "2025-Q2": 14095, "2025-Q3": 12510, "2025-Q4": 10720, "2026-Q1": 10360, "2026-Q2": 8160}, "DK": {"2021-Q1": 630, "2021-Q2": 540, "2021-Q3": 615, "2021-Q4": 635, "2022-Q1": 490, "2022-Q2": 585, "2022-Q3": 590, "2022-Q4": 635, "2023-Q1": 615, "2023-Q2": 585, "2023-Q3": 550, "2023-Q4": 375, "2024-Q1": 670, "2024-Q2": 610, "2024-Q3": 550, "2024-Q4": 340, "2025-Q1": 680, "2025-Q2": 575, "2025-Q3": 650, "2025-Q4": 380, "2026-Q1": 795, "2026-Q2": 615, "2026-Q3": 700}, "EE": {"2021-Q1": 250, "2021-Q2": 255, "2021-Q3": 280, "2021-Q4": 360, "2022-Q1": 280, "2022-Q2": 260, "2022-Q3": 315, "2022-Q4": 285, "2023-Q1": 255, "2023-Q2": 290, "2023-Q3": 260, "2023-Q4": 225, "2024-Q1": 205, "2024-Q2": 160, "2024-Q3": 135, "2024-Q4": 170, "2025-Q1": 150, "2025-Q2": 165, "2025-Q3": 190, "2025-Q4": 150, "2026-Q1": 140, "2026-Q2": 165, "2026-Q3": 125}, "EL": {"2021-Q1": 5525, "2021-Q2": 7745, "2021-Q3": 7870, "2021-Q4": 7700, "2022-Q1": 6040, "2022-Q2": 8750, "2022-Q3": 10300, "2022-Q4": 8510, "2023-Q1": 6350, "2023-Q2": 7095, "2023-Q3": 9545, "2023-Q4": 6925, "2024-Q1": 6265, "2024-Q2": 6555, "2024-Q3": 7435, "2024-Q4": 11405, "2025-Q1": 6285, "2025-Q2": 5170, "2025-Q3": 10175, "2025-Q4": 5005, "2026-Q1": 4000, "2026-Q2": 3905, "2026-Q3": 2950}, "ES": {"2021-Q1": 1385, "2021-Q2": 3285, "2021-Q3": 1400, "2021-Q4": 1790, "2022-Q1": 9250, "2022-Q2": 8635, "2022-Q3": 10555, "2022-Q4": 10275, "2023-Q1": 10895, "2023-Q2": 10635, "2023-Q3": 980, "2023-Q4": 1295, "2024-Q1": 13410, "2024-Q2": 17235, "2024-Q3": 13645, "2024-Q4": 18645, "2025-Q1": 16705, "2025-Q2": 14545, "2025-Q3": 10065, "2025-Q4": 12380, "2026-Q1": 9275, "2026-Q2": 7825, "2026-Q3": 11065}, "FI": {"2021-Q1": 725, "2021-Q2": 780, "2021-Q3": 630, "2021-Q4": 915, "2022-Q1": 850, "2022-Q2": 640, "2022-Q3": 720, "2022-Q4": 995, "2023-Q1": 795, "2023-Q2": 840, "2023-Q3": 730, "2023-Q4": 955, "2024-Q1": 980, "2024-Q2": 850, "2024-Q3": 740, "2024-Q4": 1295, "2025-Q1": 1045, "2025-Q2": 1175, "2025-Q3": 1155, "2025-Q4": 1695, "2026-Q1": 1350, "2026-Q2": 1060, "2026-Q3": 745}, "FR": {"2021-Q1": 31695, "2021-Q2": 31290, "2021-Q3": 30165, "2021-Q4": 32300, "2022-Q1": 32980, "2022-Q2": 33450, "2022-Q3": 32375, "2022-Q4": 36835, "2023-Q1": 37220, "2023-Q2": 34215, "2023-Q3": 29850, "2023-Q4": 35405, "2024-Q1": 34310, "2024-Q2": 31435, "2024-Q3": 30925, "2024-Q4": 32075, "2025-Q1": 34990, "2025-Q2": 34760, "2025-Q3": 33760, "2025-Q4": 34040, "2026-Q1": 34880, "2026-Q2": 32420, "2026-Q3": 31975}, "HR": {"2021-Q1": 2945, "2021-Q2": 3635, "2021-Q3": 5285, "2021-Q4": 3485, "2022-Q1": 2675, "2022-Q2": 4830, "2022-Q3": 13250, "2022-Q4": 19795, "2023-Q1": 5785, "2023-Q2": 2785, "2023-Q3": 2830, "2023-Q4": 3570, "2024-Q1": 3505, "2024-Q2": 3065, "2024-Q3": 2770, "2024-Q4": 2550, "2025-Q1": 2615, "2025-Q2": 2595, "2025-Q3": 3170, "2025-Q4": 3270, "2026-Q1": 2990, "2026-Q2": 5380, "2026-Q3": 4370}, "HU": {"2021-Q1": 1295, "2021-Q2": 1085, "2021-Q3": 1165, "2021-Q4": 965, "2022-Q1": 610, "2022-Q2": 415, "2022-Q3": 850, "2022-Q4": 625, "2023-Q1": 1740, "2023-Q2": 2100, "2023-Q3": 1615, "2023-Q4": 1220, "2024-Q1": 970, "2024-Q2": 1325, "2024-Q3": 1735, "2024-Q4": 1655, "2025-Q1": 1905, "2025-Q2": 2645, "2025-Q3": 1850, "2025-Q4": 2110, "2026-Q1": 1950, "2026-Q2": 1600, "2026-Q3": 1305}, "IE": {"2021-Q1": 50, "2021-Q2": 35, "2021-Q3": 45, "2021-Q4": 30, "2022-Q1": 15, "2022-Q2": 25, "2022-Q3": 145, "2022-Q4": 415, "2023-Q1": 340, "2023-Q2": 300, "2023-Q3": 175, "2023-Q4": 245, "2024-Q1": 380, "2024-Q2": 790, "2024-Q3": 850, "2024-Q4": 1225, "2025-Q1": 1400, "2025-Q2": 1710, "2025-Q3": 1110, "2025-Q4": 2060, "2026-Q1": 1480, "2026-Q2": 1545, "2026-Q3": 1675}, "IT": {"2021-Q1": 3585, "2021-Q2": 2730, "2021-Q3": 2275, "2021-Q4": 2505, "2022-Q1": 6875, "2022-Q2": 6255, "2022-Q3": 8055, "2022-Q4": 7000, "2023-Q1": 6920, "2023-Q2": 6280, "2023-Q3": 6385, "2023-Q4": 6875, "2024-Q1": 6950, "2024-Q2": 6380, "2024-Q3": 7130, "2024-Q4": 7515, "2025-Q1": 5230, "2025-Q2": 5135, "2025-Q3": 5590, "2025-Q4": 5340, "2026-Q1": 4900, "2026-Q2": 4675}, "LT": {"2021-Q1": 430, "2021-Q2": 580, "2021-Q3": 800, "2021-Q4": 2900, "2022-Q1": 880, "2022-Q2": 840, "2022-Q3": 685, "2022-Q4": 780, "2023-Q1": 880, "2023-Q2": 930, "2023-Q3": 1010, "2023-Q4": 1060, "2024-Q1": 985, "2024-Q2": 950, "2024-Q3": 945, "2024-Q4": 1280, "2025-Q1": 1155, "2025-Q2": 1245, "2025-Q3": 1180, "2025-Q4": 1325, "2026-Q1": 715, "2026-Q2": 750}, "LU": {"2021-Q1": 260, "2021-Q2": 185, "2021-Q3": 130, "2021-Q4": 145, "2022-Q1": 155, "2022-Q2": 185, "2022-Q3": 240, "2022-Q4": 285, "2023-Q1": 310, "2023-Q2": 220, "2023-Q3": 285, "2023-Q4": 270, "2024-Q1": 365, "2024-Q2": 330, "2024-Q3": 315, "2024-Q4": 300, "2025-Q1": 320, "2025-Q2": 405, "2025-Q3": 440, "2025-Q4": 440, "2026-Q1": 330, "2026-Q2": 365, "2026-Q3": 295}, "LV": {"2021-Q1": 105, "2021-Q2": 150, "2021-Q3": 235, "2021-Q4": 400, "2022-Q1": 295, "2022-Q2": 460, "2022-Q3": 680, "2022-Q4": 565, "2023-Q1": 485, "2023-Q2": 580, "2023-Q3": 570, "2023-Q4": 575, "2024-Q1": 455, "2024-Q2": 530, "2024-Q3": 660, "2024-Q4": 710, "2025-Q1": 475, "2025-Q2": 470, "2025-Q3": 975, "2025-Q4": 715, "2026-Q1": 500, "2026-Q2": 475, "2026-Q3": 685}, "MT": {"2021-Q1": 265, "2021-Q2": 160, "2021-Q3": 125, "2021-Q4": 140, "2022-Q1": 135, "2022-Q2": 170, "2022-Q3": 205, "2022-Q4": 260, "2023-Q1": 185, "2023-Q2": 240, "2023-Q3": 215, "2023-Q4": 280, "2024-Q1": 210, "2024-Q2": 160, "2024-Q3": 220, "2024-Q4": 255, "2025-Q1": 255, "2025-Q2": 255, "2025-Q3": 265, "2025-Q4": 315, "2026-Q1": 275, "2026-Q2": 240, "2026-Q3": 250}, "NL": {"2021-Q1": 4505, "2021-Q2": 5065, "2021-Q3": 3785, "2021-Q4": 3975, "2022-Q1": 4115, "2022-Q2": 3930, "2022-Q3": 3380, "2022-Q4": 4355, "2023-Q1": 7730, "2023-Q2": 4725, "2023-Q3": 5440, "2023-Q4": 3395, "2024-Q1": 4915, "2024-Q2": 4310, "2024-Q3": 5080, "2024-Q4": 4770, "2025-Q1": 6890, "2025-Q2": 7300, "2025-Q3": 7845, "2025-Q4": 8935, "2026-Q1": 8970, "2026-Q2": 6695, "2026-Q3": 7070}, "PL": {"2021-Q1": 1835, "2021-Q2": 1695, "2021-Q3": 3090, "2021-Q4": 3410, "2022-Q1": 1830, "2022-Q2": 1705, "2022-Q3": 1930, "2022-Q4": 2210, "2023-Q1": 1410, "2023-Q2": 1980, "2023-Q3": 2840, "2023-Q4": 3475, "2024-Q1": 2770, "2024-Q2": 2780, "2024-Q3": 3170, "2024-Q4": 3325, "2025-Q1": 3480, "2025-Q2": 3370, "2025-Q3": 4260, "2025-Q4": 3655, "2026-Q1": 4280, "2026-Q2": 4415}, "PT": {"2021-Q1": 470, "2021-Q2": 355, "2021-Q3": 490, "2021-Q4": 355, "2022-Q1": 670, "2022-Q2": 555, "2022-Q3": 465, "2022-Q4": 505, "2023-Q1": 635, "2023-Q2": 475, "2023-Q3": 340, "2023-Q4": 120, "2024-Q1": 45, "2024-Q2": 315, "2024-Q3": 75, "2024-Q4": 105, "2025-Q1": 125, "2025-Q2": 8915, "2025-Q3": 1140, "2025-Q4": 8060, "2026-Q1": 7625, "2026-Q2": 11190, "2026-Q3": 4325}, "RO": {"2021-Q1": 470, "2021-Q2": 710, "2021-Q3": 750, "2021-Q4": 685, "2022-Q1": 810, "2022-Q2": 1010, "2022-Q3": 1645, "2022-Q4": 1430, "2023-Q1": 1200, "2023-Q2": 2335, "2023-Q3": 2035, "2023-Q4": 1670, "2024-Q1": 1140, "2024-Q2": 1020, "2024-Q3": 790, "2024-Q4": 950, "2025-Q1": 860, "2025-Q2": 755, "2025-Q3": 635, "2025-Q4": 615, "2026-Q1": 690, "2026-Q2": 455}, "SE": {"2021-Q1": 10245, "2021-Q2": 7760, "2021-Q3": 5670, "2021-Q4": 7330, "2022-Q1": 7190, "2022-Q2": 4785, "2022-Q3": 3805, "2022-Q4": 5285, "2023-Q1": 4860, "2023-Q2": 4670, "2023-Q3": 4040, "2023-Q4": 5415, "2024-Q1": 4810, "2024-Q2": 4035, "2024-Q3": 3420, "2024-Q4": 4790, "2025-Q1": 4735, "2025-Q2": 4400, "2025-Q3": 3925, "2025-Q4": 5275, "2026-Q1": 4300, "2026-Q2": 3375, "2026-Q3": 3000}, "SI": {"2021-Q1": 495, "2021-Q2": 325, "2021-Q3": 185, "2021-Q4": 170, "2022-Q1": 230, "2022-Q2": 200, "2022-Q3": 215, "2022-Q4": 250, "2023-Q1": 650, "2023-Q2": 285, "2023-Q3": 320, "2023-Q4": 320, "2024-Q1": 260, "2024-Q2": 230, "2024-Q3": 200, "2024-Q4": 230, "2025-Q1": 260, "2025-Q2": 155, "2025-Q3": 170, "2025-Q4": 170, "2026-Q1": 250, "2026-Q2": 155, "2026-Q3": 190}, "SK": {"2021-Q1": 90, "2021-Q2": 180, "2021-Q3": 315, "2021-Q4": 420, "2022-Q1": 330, "2022-Q2": 485, "2022-Q3": 375, "2022-Q4": 415, "2023-Q1": 160, "2023-Q2": 190, "2023-Q3": 605, "2023-Q4": 425, "2024-Q1": 140, "2024-Q2": 115, "2024-Q3": 80, "2024-Q4": 115, "2025-Q1": 105, "2025-Q2": 100, "2025-Q3": 140, "2025-Q4": 155, "2026-Q1": 130, "2026-Q2": 210, "2026-Q3": 195}}, "rimpatri": {"AT": {"2021-Q1": 895, "2021-Q2": 985, "2021-Q3": 980, "2021-Q4": 1040, "2022-Q1": 975, "2022-Q2": 1300, "2022-Q3": 1480, "2022-Q4": 1375, "2023-Q1": 1430, "2023-Q2": 1375, "2023-Q3": 1660, "2023-Q4": 1580, "2024-Q1": 1490, "2024-Q2": 1545, "2024-Q3": 1480, "2024-Q4": 1355, "2025-Q1": 1650, "2025-Q2": 1505, "2025-Q3": 1950, "2025-Q4": 1630, "2026-Q1": 1720, "2026-Q2": 1585, "2026-Q3": 2035}, "BE": {"2021-Q1": 645, "2021-Q2": 615, "2021-Q3": 730, "2021-Q4": 625, "2022-Q1": 460, "2022-Q2": 500, "2022-Q3": 445, "2022-Q4": 515, "2023-Q1": 500, "2023-Q2": 500, "2023-Q3": 450, "2023-Q4": 405, "2024-Q1": 555, "2024-Q2": 710, "2024-Q3": 640, "2024-Q4": 655, "2025-Q1": 955, "2025-Q2": 1255, "2025-Q3": 1300, "2025-Q4": 1225, "2026-Q1": 1215, "2026-Q2": 1235, "2026-Q3": 1355}, "BG": {"2021-Q1": 195, "2021-Q2": 115, "2021-Q3": 145, "2021-Q4": 190, "2022-Q1": 140, "2022-Q2": 130, "2022-Q3": 120, "2022-Q4": 125, "2023-Q1": 80, "2023-Q2": 75, "2023-Q3": 165, "2023-Q4": 195, "2024-Q1": 235, "2024-Q2": 140, "2024-Q3": 235, "2024-Q4": 320, "2025-Q1": 235, "2025-Q2": 190, "2025-Q3": 360, "2025-Q4": 365, "2026-Q1": 280, "2026-Q2": 270, "2026-Q3": 315}, "CY": {"2024-Q1": 2580, "2024-Q2": 2170, "2024-Q3": 1970, "2024-Q4": 2195, "2025-Q1": 3470, "2025-Q2": 2265, "2025-Q3": 3000, "2025-Q4": 1895, "2026-Q1": 1960, "2026-Q2": 1960, "2026-Q3": 3025}, "CZ": {"2021-Q1": 155, "2021-Q2": 115, "2021-Q3": 130, "2021-Q4": 165, "2022-Q1": 540, "2022-Q2": 475, "2022-Q3": 560, "2022-Q4": 640, "2023-Q1": 125, "2023-Q2": 140, "2023-Q3": 155, "2023-Q4": 155, "2024-Q1": 500, "2024-Q2": 560, "2024-Q3": 515, "2024-Q4": 570, "2025-Q1": 740, "2025-Q2": 745, "2025-Q3": 865, "2025-Q4": 830, "2026-Q1": 770, "2026-Q2": 1020}, "DE": {"2021-Q1": 2330, "2021-Q2": 1840, "2021-Q3": 1955, "2021-Q4": 2065, "2022-Q1": 1930, "2022-Q2": 1850, "2022-Q3": 1885, "2022-Q4": 2055, "2023-Q1": 2145, "2023-Q2": 2700, "2023-Q3": 2610, "2023-Q4": 2840, "2024-Q1": 2970, "2024-Q2": 2830, "2024-Q3": 6725, "2024-Q4": 6170, "2025-Q1": 6825, "2025-Q2": 7590, "2025-Q3": 7190, "2025-Q4": 7690, "2026-Q1": 7300, "2026-Q2": 8400}, "DK": {"2021-Q1": 230, "2021-Q2": 235, "2021-Q3": 245, "2021-Q4": 275, "2022-Q1": 180, "2022-Q2": 240, "2022-Q3": 215, "2022-Q4": 270, "2023-Q1": 335, "2023-Q2": 425, "2023-Q3": 365, "2023-Q4": 270, "2024-Q1": 215, "2024-Q2": 240, "2024-Q3": 300, "2024-Q4": 210, "2025-Q1": 245, "2025-Q2": 235, "2025-Q3": 255, "2025-Q4": 240, "2026-Q1": 260, "2026-Q2": 255, "2026-Q3": 325}, "EE": {"2021-Q1": 225, "2021-Q2": 225, "2021-Q3": 295, "2021-Q4": 345, "2022-Q1": 210, "2022-Q2": 225, "2022-Q3": 270, "2022-Q4": 245, "2023-Q1": 240, "2023-Q2": 290, "2023-Q3": 260, "2023-Q4": 225, "2024-Q1": 180, "2024-Q2": 130, "2024-Q3": 150, "2024-Q4": 155, "2025-Q1": 150, "2025-Q2": 135, "2025-Q3": 145, "2025-Q4": 120, "2026-Q1": 120, "2026-Q2": 135, "2026-Q3": 80}, "EL": {"2021-Q1": 1560, "2021-Q2": 1585, "2021-Q3": 1805, "2021-Q4": 1910, "2022-Q1": 1435, "2022-Q2": 1765, "2022-Q3": 1855, "2022-Q4": 1930, "2023-Q1": 1435, "2023-Q2": 1420, "2023-Q3": 1375, "2023-Q4": 1595, "2024-Q1": 1185, "2024-Q2": 1260, "2024-Q3": 1425, "2024-Q4": 1550, "2025-Q1": 1050, "2025-Q2": 1390, "2025-Q3": 1430, "2025-Q4": 1175, "2026-Q1": 1285, "2026-Q2": 1670, "2026-Q3": 1690}, "ES": {"2021-Q1": 1605, "2021-Q2": 1300, "2021-Q3": 905, "2021-Q4": 945, "2022-Q1": 1275, "2022-Q2": 1575, "2022-Q3": 1020, "2022-Q4": 955, "2023-Q1": 1565, "2023-Q2": 1350, "2023-Q3": 835, "2023-Q4": 840, "2024-Q1": 1695, "2024-Q2": 1820, "2024-Q3": 1355, "2024-Q4": 1230, "2025-Q1": 1470, "2025-Q2": 1595, "2025-Q3": 1300, "2025-Q4": 1340, "2026-Q1": 1545, "2026-Q2": 1805, "2026-Q3": 1770}, "FI": {"2021-Q1": 335, "2021-Q2": 280, "2021-Q3": 235, "2021-Q4": 255, "2022-Q1": 265, "2022-Q2": 220, "2022-Q3": 245, "2022-Q4": 355, "2023-Q1": 335, "2023-Q2": 340, "2023-Q3": 350, "2023-Q4": 350, "2024-Q1": 325, "2024-Q2": 285, "2024-Q3": 300, "2024-Q4": 365, "2025-Q1": 405, "2025-Q2": 425, "2025-Q3": 410, "2025-Q4": 600, "2026-Q1": 495, "2026-Q2": 500, "2026-Q3": 490}, "FR": {"2021-Q1": 1420, "2021-Q2": 1455, "2021-Q3": 1625, "2021-Q4": 1795, "2022-Q1": 1800, "2022-Q2": 2245, "2022-Q3": 2210, "2022-Q4": 2385, "2023-Q1": 2350, "2023-Q2": 2605, "2023-Q3": 2485, "2023-Q4": 3180, "2024-Q1": 3770, "2024-Q2": 3540, "2024-Q3": 3650, "2024-Q4": 3705, "2025-Q1": 3690, "2025-Q2": 3685, "2025-Q3": 3760, "2025-Q4": 3800, "2026-Q1": 3775, "2026-Q2": 3825, "2026-Q3": 3865}, "HR": {"2021-Q1": 260, "2021-Q2": 385, "2021-Q3": 630, "2021-Q4": 705, "2022-Q1": 650, "2022-Q2": 650, "2022-Q3": 965, "2022-Q4": 1225, "2023-Q1": 1355, "2023-Q2": 1290, "2023-Q3": 1510, "2023-Q4": 2370, "2024-Q1": 2005, "2024-Q2": 1330, "2024-Q3": 1500, "2024-Q4": 1215, "2025-Q1": 1050, "2025-Q2": 1305, "2025-Q3": 1155, "2025-Q4": 1570, "2026-Q1": 1800, "2026-Q2": 2070, "2026-Q3": 3180}, "HU": {"2021-Q1": 300, "2021-Q2": 315, "2021-Q3": 425, "2021-Q4": 450, "2022-Q1": 270, "2022-Q2": 230, "2022-Q3": 235, "2022-Q4": 230, "2023-Q1": 285, "2023-Q2": 285, "2023-Q3": 345, "2023-Q4": 220, "2024-Q1": 165, "2024-Q2": 440, "2024-Q3": 940, "2024-Q4": 665, "2025-Q1": 845, "2025-Q2": 810, "2025-Q3": 1005, "2025-Q4": 1105, "2026-Q1": 1045, "2026-Q2": 795, "2026-Q3": 715}, "IE": {"2021-Q1": 50, "2021-Q2": 30, "2021-Q3": 35, "2021-Q4": 35, "2022-Q1": 20, "2022-Q2": 45, "2022-Q3": 50, "2022-Q4": 65, "2023-Q1": 70, "2023-Q2": 70, "2023-Q3": 65, "2023-Q4": 80, "2024-Q1": 105, "2024-Q2": 170, "2024-Q3": 335, "2024-Q4": 400, "2025-Q1": 465, "2025-Q2": 530, "2025-Q3": 510, "2025-Q4": 510, "2026-Q1": 450, "2026-Q2": 580, "2026-Q3": 595}, "IT": {"2021-Q1": 380, "2021-Q2": 270, "2021-Q3": 155, "2021-Q4": 170, "2022-Q1": 675, "2022-Q2": 670, "2022-Q3": 700, "2022-Q4": 870, "2023-Q1": 885, "2023-Q2": 735, "2023-Q3": 630, "2023-Q4": 1020, "2024-Q1": 935, "2024-Q2": 1100, "2024-Q3": 1180, "2024-Q4": 1265, "2025-Q1": 1250, "2025-Q2": 1150, "2025-Q3": 1110, "2025-Q4": 1270, "2026-Q1": 1900, "2026-Q2": 1915}, "LT": {"2022-Q1": 790, "2022-Q2": 475, "2022-Q3": 530, "2022-Q4": 615, "2023-Q1": 740, "2023-Q2": 825, "2023-Q3": 895, "2023-Q4": 965, "2024-Q1": 825, "2024-Q2": 810, "2024-Q3": 760, "2024-Q4": 1095, "2025-Q1": 1045, "2025-Q2": 1205, "2025-Q3": 1075, "2025-Q4": 1220, "2026-Q1": 630, "2026-Q2": 640}, "LU": {"2021-Q1": 35, "2021-Q2": 35, "2021-Q3": 50, "2021-Q4": 35, "2022-Q1": 40, "2022-Q2": 35, "2022-Q3": 50, "2022-Q4": 30, "2023-Q1": 60, "2023-Q2": 55, "2023-Q3": 60, "2023-Q4": 55, "2024-Q1": 90, "2024-Q2": 95, "2024-Q3": 110, "2024-Q4": 90, "2025-Q1": 95, "2025-Q2": 85, "2025-Q3": 110, "2025-Q4": 80, "2026-Q1": 105, "2026-Q2": 85, "2026-Q3": 90}, "LV": {"2021-Q1": 95, "2021-Q2": 115, "2021-Q3": 195, "2021-Q4": 360, "2022-Q1": 250, "2022-Q2": 410, "2022-Q3": 580, "2022-Q4": 500, "2023-Q1": 410, "2023-Q2": 545, "2023-Q3": 530, "2023-Q4": 535, "2024-Q1": 430, "2024-Q2": 455, "2024-Q3": 560, "2024-Q4": 615, "2025-Q1": 390, "2025-Q2": 410, "2025-Q3": 880, "2025-Q4": 605, "2026-Q1": 400, "2026-Q2": 375, "2026-Q3": 460}, "MT": {"2021-Q1": 200, "2021-Q2": 170, "2021-Q3": 160, "2021-Q4": 170, "2022-Q1": 140, "2022-Q2": 125, "2022-Q3": 175, "2022-Q4": 205, "2023-Q1": 210, "2023-Q2": 215, "2023-Q3": 235, "2023-Q4": 260, "2024-Q1": 205, "2024-Q2": 160, "2024-Q3": 195, "2024-Q4": 225, "2025-Q1": 255, "2025-Q2": 235, "2025-Q3": 270, "2025-Q4": 305, "2026-Q1": 245, "2026-Q2": 235, "2026-Q3": 225}, "NL": {"2021-Q1": 330, "2021-Q2": 370, "2021-Q3": 345, "2021-Q4": 380, "2022-Q1": 230, "2022-Q2": 250, "2022-Q3": 220, "2022-Q4": 230, "2023-Q1": 290, "2023-Q2": 290, "2023-Q3": 365, "2023-Q4": 340, "2024-Q1": 1135, "2024-Q2": 985, "2024-Q3": 960, "2024-Q4": 1025, "2025-Q1": 1200, "2025-Q2": 1145, "2025-Q3": 1205, "2025-Q4": 1280, "2026-Q1": 1245, "2026-Q2": 1105, "2026-Q3": 850}, "PL": {"2021-Q1": 1085, "2021-Q2": 1425, "2021-Q3": 1780, "2021-Q4": 2130, "2022-Q1": 1005, "2022-Q2": 860, "2022-Q3": 1125, "2022-Q4": 1360, "2023-Q1": 1185, "2023-Q2": 1320, "2023-Q3": 2195, "2023-Q4": 2230, "2024-Q1": 1955, "2024-Q2": 2015, "2024-Q3": 2295, "2024-Q4": 2375, "2025-Q1": 2135, "2025-Q2": 2235, "2025-Q3": 2575, "2025-Q4": 2555, "2026-Q1": 2660, "2026-Q2": 3005}, "PT": {"2021-Q1": 30, "2021-Q2": 60, "2021-Q3": 100, "2021-Q4": 75, "2022-Q1": 145, "2022-Q2": 110, "2022-Q3": 130, "2022-Q4": 210, "2023-Q1": 210, "2023-Q2": 100, "2023-Q3": 45, "2023-Q4": 15, "2024-Q1": 15, "2024-Q2": 15, "2024-Q3": 85, "2024-Q4": 110, "2025-Q1": 155, "2025-Q2": 185, "2025-Q3": 285, "2025-Q4": 200, "2026-Q1": 355, "2026-Q2": 330, "2026-Q3": 380}, "RO": {"2021-Q1": 330, "2021-Q2": 500, "2021-Q3": 460, "2021-Q4": 370, "2022-Q1": 375, "2022-Q2": 480, "2022-Q3": 1000, "2022-Q4": 755, "2023-Q1": 565, "2023-Q2": 810, "2023-Q3": 700, "2023-Q4": 625, "2024-Q1": 400, "2024-Q2": 280, "2024-Q3": 205, "2024-Q4": 180, "2025-Q1": 250, "2025-Q2": 205, "2025-Q3": 180, "2025-Q4": 135, "2026-Q1": 460, "2026-Q2": 435}, "SE": {"2021-Q1": 2295, "2021-Q2": 2220, "2021-Q3": 2855, "2021-Q4": 3205, "2022-Q1": 2345, "2022-Q2": 1945, "2022-Q3": 2070, "2022-Q4": 1990, "2023-Q1": 2145, "2023-Q2": 2145, "2023-Q3": 2120, "2023-Q4": 2465, "2024-Q1": 2430, "2024-Q2": 2535, "2024-Q3": 2420, "2024-Q4": 2765, "2025-Q1": 2700, "2025-Q2": 2865, "2025-Q3": 2815, "2025-Q4": 2870, "2026-Q1": 2485, "2026-Q2": 2345, "2026-Q3": 2225}, "SI": {"2021-Q1": 20, "2021-Q2": 20, "2021-Q3": 25, "2021-Q4": 40, "2022-Q1": 30, "2022-Q2": 30, "2022-Q3": 25, "2022-Q4": 35, "2023-Q1": 45, "2023-Q2": 105, "2023-Q3": 135, "2023-Q4": 130, "2024-Q1": 120, "2024-Q2": 80, "2024-Q3": 105, "2024-Q4": 105, "2025-Q1": 100, "2025-Q2": 105, "2025-Q3": 105, "2025-Q4": 115, "2026-Q1": 150, "2026-Q2": 115, "2026-Q3": 120}, "SK": {"2021-Q1": 30, "2021-Q2": 85, "2021-Q3": 120, "2021-Q4": 100, "2022-Q1": 50, "2022-Q2": 25, "2022-Q3": 55, "2022-Q4": 50, "2023-Q1": 50, "2023-Q2": 60, "2023-Q3": 45, "2023-Q4": 110, "2024-Q1": 100, "2024-Q2": 80, "2024-Q3": 55, "2024-Q4": 70, "2025-Q1": 75, "2025-Q2": 90, "2025-Q3": 105, "2025-Q4": 120, "2026-Q1": 105, "2026-Q2": 120, "2026-Q3": 140}}, "pop": {"AT": 9197213, "BE": 11883495, "BG": 6437360, "CY": 982966, "CZ": 10909500, "DE": 83577140, "DK": 5992734, "EE": 1369995, "EL": 10372335, "ES": 49128297, "FI": 5635971, "FR": 68882600, "HR": 3874350, "HU": 9539502, "IE": 5440278, "IT": 58943464, "LT": 2890664, "LU": 681973, "LV": 1860565, "MT": 574250, "NL": 18044027, "PL": 36497495, "PT": 11387222, "RO": 19043151, "SE": 10587710, "SI": 2130850, "SK": 5419451}, "a12": {"AT": 8490, "BE": 20470, "BG": 2665, "CY": 1955, "CZ": 1030, "DE": 74290, "DK": 1550, "EE": 895, "EL": 50230, "ES": 93350, "FI": 1810, "FR": 107005, "HR": 1605, "HU": 110, "IE": 11530, "IT": 113260, "LT": 430, "LU": 1335, "LV": 1575, "MT": 395, "NL": 25105, "PL": 5245, "PT": 1380, "RO": 1615, "SE": 3540, "SI": 9925, "SK": 135}, "o12": {"AT": 9590, "BE": 26565, "BG": 3525, "CY": 13575, "CZ": 5580, "DE": 41750, "DK": 2440, "EE": 645, "EL": 23085, "ES": 39545, "FI": 5260, "FR": 135100, "HR": 14810, "HU": 7510, "IE": 6195, "IT": 20505, "LT": 3970, "LU": 1575, "LV": 2665, "MT": 1095, "NL": 32445, "PL": 16610, "PT": 28015, "RO": 2395, "SE": 16875, "SI": 745, "SK": 635}, "r12": {"AT": 6885, "BE": 4975, "BG": 1275, "CY": 8815, "CZ": 3485, "DE": 30580, "DK": 1010, "EE": 520, "EL": 5560, "ES": 5990, "FI": 2005, "FR": 15160, "HR": 6595, "HU": 3950, "IE": 2050, "IT": 6195, "LT": 3565, "LU": 380, "LV": 2260, "MT": 1055, "NL": 4835, "PL": 10795, "PT": 1170, "RO": 1210, "SE": 10515, "SI": 485, "SK": 450}, "ratio": {"AT": 71.8, "BE": 18.7, "BG": 36.2, "CY": 64.9, "CZ": 62.5, "DE": 73.2, "DK": 41.4, "EE": 80.6, "EL": 24.1, "ES": 15.1, "FI": 38.1, "FR": 11.2, "HR": 44.5, "HU": 52.6, "IE": 33.1, "IT": 30.2, "LT": 89.8, "LU": 24.1, "LV": 84.8, "MT": 96.3, "NL": 14.9, "PL": 65.0, "PT": 4.2, "RO": 50.5, "SE": 62.3, "SI": 65.1, "SK": 70.9}, "dub": {"ri": {"AT": 4951, "BE": 4124, "BG": 6005, "CY": 554, "CZ": 312, "DE": 17724, "DK": 673, "EE": 88, "EL": 10117, "ES": 11588, "FI": 517, "FR": 9195, "HR": 13277, "HU": 1021, "IE": 153, "IT": 20356, "LT": 438, "LU": 434, "LV": 749, "MT": 401, "NL": 5161, "PL": 2101, "PT": 1278, "RO": 1509, "SE": 2476, "SI": 1482, "SK": 357}, "ro": {"AT": 3940, "BE": 12285, "BG": 146, "CY": 402, "CZ": 229, "DE": 39659, "DK": 787, "EE": 35, "EL": 2506, "ES": 3266, "FI": 487, "FR": 31292, "HR": 3327, "HU": 251, "IE": 1955, "IT": 6567, "LT": 184, "LU": 1210, "LV": 29, "MT": 110, "NL": 6877, "PL": 381, "PT": 403, "RO": 72, "SE": 1230, "SI": 2461, "SK": 63}, "ti": {"AT": 684, "BE": 587, "BG": 434, "CY": 22, "CZ": 70, "DE": 4865, "DK": 135, "EE": 12, "EL": 33, "ES": 3398, "FI": 126, "FR": 2201, "HR": 1364, "HU": 33, "IE": 10, "IT": 66, "LT": 102, "LU": 70, "LV": 109, "MT": 60, "NL": 1146, "PL": 571, "PT": 291, "RO": 112, "SE": 607, "SI": 233, "SK": 46}, "to": {"AT": 942, "BE": 1044, "BG": 41, "CY": 490, "CZ": 81, "DE": 5377, "DK": 239, "EE": 25, "EL": 1214, "ES": 2, "FI": 224, "FR": 3881, "HR": 28, "HU": 72, "IE": 0, "IT": 10, "LT": 26, "LU": 325, "LV": 6, "MT": 42, "NL": 1865, "PL": 111, "PT": 1, "RO": 9, "SE": 449, "SI": 46, "SK": 23}}, "citt": [["Perù", 100, 280], ["Albania", 410, 565], ["Georgia", 125, 255], ["Cina", 50, 155], ["Egitto", 270, 375], ["India", 40, 140], ["Marocco", 170, 260], ["Nigeria", 150, 225]], "h1": {"IT": [2400, 3815], "DE": [14415, 15700], "FR": [7375, 7600], "ES": [3065, 3350]}}, R=Radar;
+const N={AT:"Austria",BE:"Belgio",BG:"Bulgaria",CY:"Cipro",CZ:"Cechia",DE:"Germania",DK:"Danimarca",EE:"Estonia",EL:"Grecia",ES:"Spagna",FI:"Finlandia",FR:"Francia",HR:"Croazia",HU:"Ungheria",IE:"Irlanda",IT:"Italia",LT:"Lituania",LU:"Lussemburgo",LV:"Lettonia",MT:"Malta",NL:"Paesi Bassi",PL:"Polonia",PT:"Portogallo",RO:"Romania",SE:"Svezia",SI:"Slovenia",SK:"Slovacchia"};
+const Q=["IT","DE","FR","ES"],C={IT:"var(--red)",DE:"var(--blue-2)",FR:"var(--blue-4)",ES:"var(--grey-2)"};
+const f=(n,d=0)=>n.toLocaleString("it-IT",{minimumFractionDigits:d,maximumFractionDigits:d,useGrouping:"always"});
+const el=(p,t,a={},s={})=>{const e=p.append(t);for(const k in a)e.attr(k,a[k]);for(const k in s)e.style(k,s[k]);return e};
+const MESI="gen feb mar apr mag giu lug ago set ott nov dic".split(" ");
+let NB=0;
+function block(title,sub,views,note,src="Fonte: Eurostat (aggiornamento 17 dicembre 2026)"){
+ if(NB++!==IDX)return;
+ title=TITOLO;
+ const m=d3.select("#app").append("main").attr("class","radar");const h=m.append("header");h.append("h1").attr("class","r-title").text(title);h.append("p").attr("class","r-sub").html(sub);
+ const b=m.append("div").attr("class","btns"),fig=m.append("figure").attr("class","r-chart").style("margin","12px 0 0").node();
+ if(note)m.append("div").attr("class","r-note").html(note);const ft=m.append("footer").attr("class","r-foot");ft.append("span").text(src);ft.append("span").text("Elaborazione Radar – QN");
+ let cur=0,W=0;const box=d3.select(fig).append("div"),tip=R.tooltip(fig);
+ const hover=(sel,html)=>sel.on("pointerenter pointermove click",function(e){const[x,y]=d3.pointer(e,fig);tip.show(html.apply(this,[].slice.call(arguments)),x,y)}).on("pointerleave",tip.hide);
+ function paint(){tip.hide();box.html("");views[cur][1](box,W,hover);b.selectAll("button").attr("aria-pressed",(d,i)=>i===cur)}
+ if(views.length>1)b.selectAll("button").data(views).join("button").text(d=>d[0]).on("click",(e,d)=>{cur=views.indexOf(d);paint()});else b.remove();
+ R.dismissOutside(fig,tip.hide);R.responsive(fig,w=>{W=w;paint()});
+}
+const svg=(box,W,H,label)=>el(box,"svg",{width:W,height:H,role:"img","aria-label":label});
+function key(box,items){box.append("div").attr("class","r-key").style("margin","0 0 8px").html(items.map(([c,t])=>`<span><i class="sw" style="background:${c}"></i>${t}</span>`).join(""))}
+// linee: series {geo:{periodo:valore}}
+function lines(periods,data,label,tick,brk){return(box,W,hover)=>{key(box,Q.map(g=>[C[g],N[g]]));const H=340,m={l:52,r:8,t:12,b:26},s=svg(box,W,H,label);
+ const x=d3.scalePoint(periods,[m.l,W-m.r]),y=d3.scaleLinear([0,d3.max(Q.flatMap(g=>periods.map(p=>data[g][p]||0)))*1.05],[H-m.b,m.t]);
+ y.ticks(5).forEach(v=>{el(s,"line",{x1:m.l,x2:W-m.r,y1:y(v),y2:y(v)},{stroke:"var(--rule)"});el(s,"text",{x:m.l-8,y:y(v)+4,"text-anchor":"end"}).text(f(v))});
+ periods.forEach(p=>{const t=tick(p,W);if(t)el(s,"text",{x:x(p),y:H-6,"text-anchor":"middle"}).text(t)});
+ Q.slice().reverse().forEach(g=>{const segs=brk?[periods.filter(p=>p<brk),periods.filter(p=>p>=brk)]:[periods];
+  (g==="IT"?segs:[periods]).forEach(ps=>el(s,"path",{d:d3.line().defined(p=>data[g][p]!=null).x(x).y(p=>y(data[g][p])).curve(d3.curveMonotoneX)(ps),fill:"none"},{stroke:C[g],"stroke-width":g==="IT"?3:2}))});
+ if(brk){const bx=x(brk)-x.step()/2;el(s,"line",{x1:bx,x2:bx,y1:m.t,y2:H-m.b},{stroke:"var(--ink-2)","stroke-dasharray":"3 3"});el(s,"text",{x:bx-4,y:m.t+8,"text-anchor":"end"}).text("Italia: cambia la fonte")}
+ const cross=el(s,"line",{y1:m.t,y2:H-m.b},{stroke:"var(--ink)",opacity:0});
+ const hit=el(s,"rect",{x:m.l,y:0,width:W-m.l-m.r,height:H},{fill:"transparent"});
+ hover(hit,e=>{const px=d3.pointer(e,s.node())[0],p=d3.least(periods,q=>Math.abs(x(q)-px));cross.attr("x1",x(p)).attr("x2",x(p)).style("opacity",.4);
+  return R.tipHTML({title:tick(p,9999,true),rows:Q.map(g=>[N[g],data[g][p]!=null?f(data[g][p]):"n.d."])})})}}
+function bars(vals,label,dec,unit,ref){return(box,W,hover)=>{const keys=Q.slice().sort((a,b)=>vals[b]-vals[a]),H=keys.length*46+8,m=88,s=svg(box,W,H,label),x=d3.scaleLinear([0,d3.max(keys,g=>vals[g])],[0,W-m-70]);
+ keys.forEach((g,i)=>{const y=i*46+6;el(s,"text",{x:m-10,y:y+21,"text-anchor":"end",class:g==="IT"?"s":""}).text(N[g]);el(s,"path",{d:R.barPathH(m,y,x(vals[g]),32,2)},{fill:g==="IT"?"var(--red)":"var(--blue)"});el(s,"text",{x:m+x(vals[g])+8,y:y+21,class:"s"}).text(f(vals[g],dec))})}}
+function swarm(vals,label,unit,dec,sqrt){return(box,W,hover)=>{const nar=W<520,H=nar?340:300,s=svg(box,W,H,label),keys=Object.keys(vals),ext=d3.extent(keys,g=>vals[g]);
+ const x=(sqrt?d3.scaleSqrt():d3.scaleLinear()).domain([Math.min(0,ext[0]),ext[1]]).range([24,W-24]);
+ const n=keys.map(g=>({g,v:vals[g],x:x(vals[g]),y:H/2,r:Q.includes(g)?9:6}));const sim=d3.forceSimulation(n).force("x",d3.forceX(d=>x(d.v)).strength(1)).force("y",d3.forceY(H/2).strength(.08)).force("c",d3.forceCollide(d=>d.r+1.5)).stop();for(let i=0;i<220;i++)sim.tick();
+ const tk=sqrt?[0,.05,.25,.55,1].map(t=>+(ext[1]*t).toPrecision(1)):x.ticks(nar?4:7);
+ [...new Set(tk)].forEach(v=>{el(s,"line",{x1:x(v),x2:x(v),y1:24,y2:H-26},{stroke:"var(--rule)"});el(s,"text",{x:x(v),y:H-8,"text-anchor":"middle"}).text(f(v))});
+ const rank=g=>keys.filter(k=>vals[k]>vals[g]).length+1;
+ const dots=s.selectAll("circle").data(n).join("circle").attr("cx",d=>d.x).attr("cy",d=>d.y).attr("r",d=>d.r).style("fill",d=>d.g==="IT"?"var(--red)":Q.includes(d.g)?"var(--blue)":"var(--grey-4)").style("cursor","pointer");
+ hover(dots,(e,d)=>R.tipHTML({title:N[d.g],value:f(d.v,dec),unit,rows:[["Posizione",rank(d.g)+"ª su "+keys.length]]}));
+ // etichette dirette, sfalsate sopra e sotto
+ Q.slice().sort((a,b)=>vals[a]-vals[b]).forEach((g,i)=>{const d=n.find(q=>q.g===g),up=i%2===0,ty=up?30+(i>1?18:0):H-44-(i>1?18:0),tx=Math.max(48,Math.min(W-48,d.x));
+  el(s,"line",{x1:d.x,x2:tx,y1:d.y+(up?-d.r:d.r),y2:up?ty+4:ty-12},{stroke:"var(--ink)","stroke-width":.75});el(s,"text",{x:tx,y:ty,"text-anchor":"middle",class:"s"},{"paint-order":"stroke",stroke:"var(--bg)","stroke-width":"4px"}).text(`${N[g]} ${rank(g)}ª`)});
+}}
+const V4="Italia, Francia, Germania, Spagna",V27="Nell'UE a 27";
+const mt=(p,W,full)=>{const[y,m]=p.split("-");if(full)return MESI[m-1]+" "+y;return m==="01"?y:(W>=520&&m==="07"?"lug":"")};
+const qt=(p,W,full)=>{const[y,q]=p.split("-Q");if(full)return q+"° trimestre "+y;return q==="1"?y:""};
+const months=[...new Set(Q.flatMap(g=>Object.keys(D.asilo[g])))].sort().filter(p=>p<="2026-10");
+const quarters=[...new Set(Q.flatMap(g=>Object.keys(D.ordini[g])))].sort();
+const P="Da luglio 2025 a giugno 2026, ultimo anno disponibile per tutti e quattro i Paesi.";
+// ---- focus rimpatri forzati
+const tp=["2025-Q1","2025-Q2","2025-Q3","2025-Q4","2026-Q1","2026-Q2"],H1=(g,y)=>{const r=D.rimpatri[g]||{};return r[y+"-Q1"]+r[y+"-Q2"]};
+const tab=(testa,righe)=>"<table><tr>"+testa.map(t=>`<th>${t}</th>`).join("")+"</tr>"+righe.map(r=>"<tr>"+r.map(c=>`<td>${c}</td>`).join("")+"</tr>").join("")+"</table>";
+const pm=n=>(n>0?"+":"")+f(n);
+block("Rimpatri",`Italia, persone rimpatriate verso Paesi extra UE. Primo semestre 2026 contro primo semestre 2025: da ${f(H1("IT","2025"))} a ${f(H1("IT","2026"))}.`,[["Per trimestre",(box,W,hover)=>{
+ const H=300,s=svg(box,W,H,"Rimpatri in Italia per trimestre"),x=d3.scaleBand(tp,[0,W]).padding(.25),y=d3.scaleLinear([0,2000],[H-26,20]);
+ tp.forEach(q=>{const a=D.rimpatri.IT[q],g=el(s,"g");el(g,"path",{d:R.barPathV(x(q),y(a),x.bandwidth(),y(0)-y(a),2)},{fill:q.startsWith("2026")?"var(--red)":"var(--blue)"});
+  el(g,"text",{x:x(q)+x.bandwidth()/2,y:y(a)-6,"text-anchor":"middle",class:"s"}).text(f(a));el(s,"text",{x:x(q)+x.bandwidth()/2,y:H-8,"text-anchor":"middle"}).text(q.slice(6)+"° "+(W<520?"’"+q.slice(2,4):q.slice(0,4)));
+  hover(g,()=>R.tipHTML({title:qt(q,0,true),value:f(a),unit:"rimpatri"}))})}],
+ ["Quali cittadinanze",box=>{box.append("div").html(tab(["Cittadinanza","Gen–giu 2025","Gen–giu 2026","Differenza"],D.citt.map(([n,a,b])=>[n,f(a),f(b),pm(b-a)])))}],
+ ["Gli altri Paesi",box=>{box.append("div").html(tab(["Paese","Gen–giu 2025","Gen–giu 2026","Variazione"],Q.map(g=>[N[g],f(H1(g,"2025")),f(H1(g,"2026")),pm(Math.round((H1(g,"2026")/H1(g,"2025")-1)*100))+"%"])))}],
+ [V27,(box,W,hover)=>{const v={};Object.keys(N).forEach(g=>{const a=H1(g,"2025"),b=H1(g,"2026");if(a>=200&&b>=0)v[g]=(b/a-1)*100});
+  box.append("p").attr("class","r-chart__sub").text("Variazione percentuale dei rimpatri, primo semestre 2026 sul primo semestre 2025. Paesi con almeno 200 rimpatri nel primo semestre 2025.");swarm(v,"Variazione dei rimpatri nei Paesi UE","%",0)(box,W,hover)}]],
+ "Per l'Italia Eurostat segnala un cambio di fonte dal 2025; i dati arrivano a giugno 2026.");
+// ---- asilo
+block("L'Italia è prima nell'UE per domande d'asilo, ma da luglio si sono dimezzate","Prime domande d'asilo per mese. La vista a 27 somma gli ultimi 12 mesi completi: ottobre 2025 – settembre 2026.",[[V4,lines(months,D.asilo,"Domande d'asilo mensili",mt)],[V27,swarm(D.a12,"Domande d'asilo nei 27","domande",0,true)]],"La Germania arriva a settembre. Gli ultimi mesi possono essere rivisti; il dato spagnolo di settembre è insolitamente basso.");
+const pc=Object.fromEntries(Object.entries(D.a12).map(([g,v])=>[g,v/D.pop[g]*1e5]));
+block("In rapporto agli abitanti l'Italia è sesta, davanti a Francia e Germania","Prime domande d'asilo ogni 100.000 abitanti, ottobre 2025 – settembre 2026. Popolazione al 1° gennaio 2025.",[[V4,bars(pc,"Domande per 100.000 abitanti",0)],[V27,swarm(pc,"Domande per 100.000 abitanti nei 27","per 100.000",0)]]);
+block("La Francia emette oltre sei volte gli ordini di espulsione dell'Italia","Cittadini extra UE destinatari di un ordine di lasciare il territorio, per trimestre. La vista a 27 somma il periodo luglio 2025 – giugno 2026.",[[V4,lines(quarters,D.ordini,"Ordini di espulsione per trimestre",qt,"2025-Q1")],[V27,swarm(D.o12,"Ordini nei 27","ordini",0,true)]],"Per l'Italia la linea è spezzata: cambia la fonte dal 2025.");
+block("La Germania rimpatria il doppio della Francia","Rimpatri effettivi verso Paesi extra UE, per trimestre. La vista a 27 somma il periodo luglio 2025 – giugno 2026.",[[V4,lines(quarters,D.rimpatri,"Rimpatri per trimestre",qt,"2025-Q1")],[V27,swarm(D.r12,"Rimpatri nei 27","rimpatri",0,true)]],"Italia e Germania arrivano a giugno 2026, Francia e Spagna a settembre. Per l'Italia cambia la fonte dal 2025.");
+block("In Italia 30 rimpatri ogni 100 ordini: meno della metà della Germania","Rimpatri effettivi ogni 100 ordini di lasciare il territorio. "+P,[[V4,bars(D.ratio,"Rimpatri ogni 100 ordini",0)],[V27,swarm(D.ratio,"Rapporto nei 27","ogni 100 ordini",0)]],"È un rapporto tra flussi dello stesso periodo: non segue le singole persone. Nella vista a 27 ci sono i Paesi con almeno 500 ordini.");
+// ---- Dublino
+function dub(a,b,la,lb){const A=D.dub[a],B=D.dub[b],keys=Object.keys(N);
+ const draw=(box,W,hover)=>{key(box,[["var(--red)",la],["var(--blue)",lb]]);let top=keys.slice().sort((p,q)=>((A[q]||0)+(B[q]||0))-((A[p]||0)+(B[p]||0))).slice(0,12);if(!top.includes("IT"))top=top.slice(0,11).concat("IT");
+  const m=80,H=top.length*28+28,s=svg(box,W,H,la+" e "+lb),x=d3.scaleLinear([-d3.max(top,g=>B[g]||0),d3.max(top,g=>A[g]||0)],[m,W-8]);
+  x.ticks(W<520?4:7).forEach(v=>{el(s,"line",{x1:x(v),x2:x(v),y1:0,y2:H-24},{stroke:v?"var(--rule)":"var(--ink)"});el(s,"text",{x:x(v),y:H-6,"text-anchor":"middle"}).text(f(Math.abs(v)))});
+  top.forEach((g,i)=>{const y=i*28+3,r=el(s,"g");el(r,"rect",{x:x(0),y,width:x(A[g]||0)-x(0),height:20},{fill:"var(--red)"});el(r,"rect",{x:x(-(B[g]||0)),y,width:x(0)-x(-(B[g]||0)),height:20},{fill:"var(--blue)"});el(r,"rect",{x:0,y,width:W,height:24},{fill:"transparent"});
+   el(s,"text",{x:0,y:y+15,class:g==="IT"?"s":""}).text(N[g]);hover(r,()=>R.tipHTML({title:N[g],rows:[[la,f(A[g]||0)],[lb,f(B[g]||0)]]}))})};
+ const net=Object.fromEntries(keys.filter(g=>g in A&&g in B).map(g=>[g,A[g]-B[g]]));
+ return[["Entrata e uscita",draw],[V27,(box,W,h)=>{box.append("p").attr("class","r-chart__sub").text("Saldo: barra rossa meno barra blu. A destra chi ha più entrate che uscite, a sinistra il contrario.");swarm(net,"Saldo Dublino nei 27","saldo",0)(box,W,h)}]]}
+const REG="Le regole di Dublino indicano quale Stato esamina una domanda d'asilo, spesso quello di primo ingresso. Dal 12 giugno 2026 c'è un nuovo regolamento UE: questi dati riguardano il periodo precedente. ";
+block("Nel 2025 all'Italia oltre 20mila richieste di ripresa",REG+"Richieste, 2025.",dub("ri","ro","Rosso: richieste che il Paese riceve","Blu: richieste che il Paese invia"),"<p class=body><b>Come si legge la riga dell'Italia.</b> La barra rossa sono le richieste arrivate da altri Stati perché l'Italia si riprenda un richiedente asilo. La barra blu sono le richieste che l'Italia manda ad altri Stati.</p>");
+block("Nel 2025 i trasferimenti verso l'Italia sono stati 66","Trasferimenti effettivi di persone, 2025.",dub("ti","to","Rosso: persone che il Paese riceve","Blu: persone che il Paese manda via"),"<p class=body><b>Come si legge.</b> La barra rossa sono le persone trasferite <i>nel</i> Paese da un altro Stato UE; la blu quelle trasferite <i>dal</i> Paese a un altro Stato. Richieste e trasferimenti dello stesso anno non riguardano per forza le stesse persone.</p>");
+</script></body></html>
